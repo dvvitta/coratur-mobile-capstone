@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
+import '../../../core/constants/asset_paths.dart';
 import 'hitung_hewan_layout.dart';
 
 class HitungHewanResultPopup extends StatelessWidget {
@@ -18,106 +19,177 @@ class HitungHewanResultPopup extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scale = math.min(layout.size.width / 412, layout.size.height / 917);
+    final badgeSize = 88 * scale;
 
     return Positioned.fill(
       child: Material(
-        color: Colors.black.withValues(alpha: 0.42),
+        color: Colors.black.withValues(alpha: 0.45),
         child: Center(
           child: AnimatedScale(
             scale: 1,
-            duration: const Duration(milliseconds: 260),
-            curve: Curves.easeOutBack,
-            child: Container(
+            duration: const Duration(milliseconds: 320),
+            curve: Curves.elasticOut,
+            child: SizedBox(
               key: const Key('hitung_hewan_result_popup'),
-              width: 350 * scale,
-              padding: EdgeInsets.fromLTRB(
-                20 * scale,
-                22 * scale,
-                20 * scale,
-                18 * scale,
-              ),
-              decoration: BoxDecoration(
-                color: const Color(0xFFF4F2E7),
-                borderRadius: BorderRadius.circular(30 * scale),
-                border: Border.all(
-                  color: isCorrect
-                      ? const Color(0xFFB8EFA8)
-                      : const Color(0xFFFFB4C7),
-                  width: 4 * scale,
-                ),
-                boxShadow: const [
-                  BoxShadow(
-                    color: Color(0x55000000),
-                    blurRadius: 20,
-                    offset: Offset(0, 8),
-                  ),
-                ],
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
+              width: 330 * scale,
+              child: Stack(
+                clipBehavior: Clip.none,
+                alignment: Alignment.topCenter,
                 children: [
+                  // Kartu Utama
                   Container(
-                    width: 76 * scale,
-                    height: 76 * scale,
+                    margin: EdgeInsets.only(top: badgeSize / 2),
+                    padding: EdgeInsets.fromLTRB(
+                      20 * scale,
+                      (badgeSize / 2) + 12 * scale,
+                      20 * scale,
+                      20 * scale,
+                    ),
                     decoration: BoxDecoration(
-                      color: isCorrect
-                          ? const Color(0xFF73D85C)
-                          : const Color(0xFFFF6B8A),
-                      shape: BoxShape.circle,
-                    ),
-                    child: Icon(
-                      isCorrect ? Icons.check_rounded : Icons.close_rounded,
                       color: Colors.white,
-                      size: 52 * scale,
-                    ),
-                  ),
-                  SizedBox(height: 12 * scale),
-                  Text(
-                    isCorrect ? 'Jawaban Benar!' : 'Jawaban Salah',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: isCorrect
-                          ? const Color(0xFF3B9E2F)
-                          : const Color(0xFFD94A68),
-                      fontSize: 25 * scale,
-                      fontWeight: FontWeight.w900,
-                    ),
-                  ),
-                  SizedBox(height: 5 * scale),
-                  Text(
-                    isCorrect
-                        ? 'Hebat! Kamu berhasil menghitungnya.'
-                        : 'Yuk coba hitung lagi dengan teliti.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: const Color(0xFF665E83),
-                      fontSize: 13 * scale,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  SizedBox(height: 16 * scale),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 46 * scale,
-                    child: ElevatedButton(
-                      key: const Key('hitung_hewan_result_popup_button'),
-                      onPressed: onAction,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: isCorrect
-                            ? const Color(0xFF73D85C)
-                            : const Color(0xFFFF6B8A),
-                        foregroundColor: Colors.white,
-                        elevation: 0,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(18 * scale),
-                        ),
+                      borderRadius: BorderRadius.circular(32 * scale),
+                      border: Border.all(
+                        color: isCorrect
+                            ? const Color(0xFFD4F8DE)
+                            : const Color(0xFFFFE0E6),
+                        width: 3 * scale,
                       ),
-                      child: Text(
-                        isCorrect ? 'Lanjut' : 'Coba Lagi',
-                        style: TextStyle(
-                          fontSize: 15 * scale,
-                          fontWeight: FontWeight.w900,
+                      boxShadow: [
+                        BoxShadow(
+                          color: (isCorrect
+                                  ? const Color(0xFF2EC46B)
+                                  : const Color(0xFFFF5271))
+                              .withValues(alpha: 0.22),
+                          blurRadius: 26 * scale,
+                          offset: Offset(0, 10 * scale),
                         ),
+                      ],
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          isCorrect ? 'Hore, Benar!' : 'Belum Tepat',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: isCorrect
+                                ? const Color(0xFF208A3F)
+                                : const Color(0xFFDE3B5C),
+                            fontSize: 24 * scale,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: -0.5,
+                          ),
+                        ),
+                        SizedBox(height: 6 * scale),
+                        Text(
+                          isCorrect
+                              ? 'Kamu berhasil menghitung hewannya.'
+                              : 'Yuk hitung pelan-pelan lagi.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: const Color(0xFF6B6582),
+                            fontSize: 14 * scale,
+                            fontWeight: FontWeight.w700,
+                            height: 1.35,
+                          ),
+                        ),
+                        SizedBox(height: 22 * scale),
+                        // Tombol Aksi 3D style
+                        Container(
+                          width: double.infinity,
+                          height: 50 * scale,
+                          decoration: BoxDecoration(
+                            color: isCorrect
+                                ? const Color(0xFF2EC46B)
+                                : const Color(0xFF7C4DFF),
+                            borderRadius: BorderRadius.circular(18 * scale),
+                            boxShadow: [
+                              BoxShadow(
+                                color: isCorrect
+                                    ? const Color(0xFF1D8C48)
+                                    : const Color(0xFF5324C7),
+                                offset: Offset(0, 4 * scale),
+                              ),
+                            ],
+                          ),
+                          child: Material(
+                            color: Colors.transparent,
+                            child: InkWell(
+                              key: const Key(
+                                'hitung_hewan_result_action_button',
+                              ),
+                              borderRadius: BorderRadius.circular(18 * scale),
+                              onTap: onAction,
+                              child: Center(
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text(
+                                      isCorrect ? 'Lanjut' : 'Coba Lagi',
+                                      style: TextStyle(
+                                        fontSize: 16 * scale,
+                                        fontWeight: FontWeight.w900,
+                                        color: Colors.white,
+                                        letterSpacing: 0.2,
+                                      ),
+                                    ),
+                                    SizedBox(width: 8 * scale),
+                                    Icon(
+                                      isCorrect
+                                          ? Icons.arrow_forward_rounded
+                                          : Icons.replay_rounded,
+                                      color: Colors.white,
+                                      size: 20 * scale,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  // Badge Karakter / Ikon Mengambang di Atas
+                  Positioned(
+                    top: 0,
+                    child: Container(
+                      width: badgeSize,
+                      height: badgeSize,
+                      decoration: BoxDecoration(
+                        color: isCorrect
+                            ? const Color(0xFFFFF9E6)
+                            : const Color(0xFFFFEEF1),
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: isCorrect
+                              ? const Color(0xFFFFD43F)
+                              : const Color(0xFFFFB3C1),
+                          width: 4 * scale,
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: (isCorrect
+                                    ? const Color(0xFFF5B300)
+                                    : const Color(0xFFFF5271))
+                                .withValues(alpha: 0.28),
+                            blurRadius: 16 * scale,
+                            offset: Offset(0, 6 * scale),
+                          ),
+                        ],
+                      ),
+                      child: Center(
+                        child: isCorrect
+                            ? Image.asset(
+                                AssetPaths.star,
+                                width: 58 * scale,
+                                height: 58 * scale,
+                              )
+                            : Icon(
+                                Icons.refresh_rounded,
+                                color: const Color(0xFFFF5271),
+                                size: 48 * scale,
+                              ),
                       ),
                     ),
                   ),
@@ -146,7 +218,7 @@ class HitungHewanSuccessBanner extends StatelessWidget {
     return Positioned(
       left: 0,
       right: 0,
-      top: layout.topOf(617) - 58 * layout.scale,
+      top: layout.topOf(617) - 60 * layout.scale,
       child: IgnorePointer(
         child: AnimatedOpacity(
           opacity: showSuccess ? 1 : 0,
@@ -154,33 +226,48 @@ class HitungHewanSuccessBanner extends StatelessWidget {
           child: Center(
             child: Container(
               key: const Key('hitung_hewan_success_banner'),
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+              padding: EdgeInsets.symmetric(
+                horizontal: 18 * layout.scale,
+                vertical: 10 * layout.scale,
+              ),
               decoration: BoxDecoration(
                 color: Colors.white,
-                borderRadius: BorderRadius.circular(22),
+                borderRadius: BorderRadius.circular(24 * layout.scale),
+                border: Border.all(
+                  color: const Color(0xFFC7F3D5),
+                  width: 2 * layout.scale,
+                ),
                 boxShadow: const [
                   BoxShadow(
-                    color: Color(0x260E3D1A),
-                    blurRadius: 14,
-                    offset: Offset(0, 5),
+                    color: Color(0x332EC46B),
+                    blurRadius: 16,
+                    offset: Offset(0, 6),
                   ),
                 ],
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(
-                    Icons.check_circle_rounded,
-                    color: Color(0xFF4CAF50),
-                    size: 20,
+                  Container(
+                    width: 24 * layout.scale,
+                    height: 24 * layout.scale,
+                    decoration: const BoxDecoration(
+                      color: Color(0xFF2EC46B),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      Icons.check_rounded,
+                      color: Colors.white,
+                      size: 16 * layout.scale,
+                    ),
                   ),
-                  const SizedBox(width: 7),
+                  SizedBox(width: 8 * layout.scale),
                   Text(
                     'Hebat! Jawabanmu benar',
                     style: TextStyle(
                       fontSize: 13.5 * layout.scale,
-                      fontWeight: FontWeight.w800,
-                      color: const Color(0xFF3B7A2A),
+                      fontWeight: FontWeight.w900,
+                      color: const Color(0xFF289445),
                     ),
                   ),
                 ],

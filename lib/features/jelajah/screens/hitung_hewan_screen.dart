@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
@@ -14,6 +15,7 @@ class HitungHewanScreen extends StatefulWidget {
     super.key,
     this.level = const HitungHewanLevel(
       id: 'bebek',
+      animalName: 'bebek',
       background: 'assets/hitung_hewan/bebek.png',
       correctAnswer: 5,
       options: [4, 5, 6],
@@ -74,8 +76,14 @@ class _HitungHewanScreenState extends State<HitungHewanScreen>
     super.dispose();
   }
 
-  List<int> get _options => widget.options ?? _currentLevel.options;
-  int get _correctAnswer => widget.correctAnswer ?? _currentLevel.correctAnswer;
+  List<int> get _options =>
+      _currentLevel == widget.level && widget.options != null
+          ? widget.options!
+          : _currentLevel.options;
+  int get _correctAnswer =>
+      _currentLevel == widget.level && widget.correctAnswer != null
+          ? widget.correctAnswer!
+          : _currentLevel.correctAnswer;
   bool get _hasAnsweredCorrectly => _selected == _correctAnswer;
 
   void _onSelect(int value) {
@@ -152,6 +160,10 @@ class _HitungHewanScreenState extends State<HitungHewanScreen>
             final layout = HitungHewanDesignLayout(
               Size(constraints.maxWidth, constraints.maxHeight),
             );
+            final topHeader = math.max(
+              MediaQuery.paddingOf(context).top + 10,
+              layout.topOf(50),
+            );
 
             return Stack(
               children: [
@@ -163,8 +175,8 @@ class _HitungHewanScreenState extends State<HitungHewanScreen>
                     filterQuality: FilterQuality.medium,
                   ),
                 ),
-                _buildBackButton(layout),
-                _buildInstruction(layout),
+                _buildBackButton(layout, topHeader),
+                _buildInstruction(layout, topHeader),
                 HitungHewanPanel(
                   layout: layout,
                   options: _options,
@@ -201,13 +213,12 @@ class _HitungHewanScreenState extends State<HitungHewanScreen>
     );
   }
 
-  Widget _buildBackButton(HitungHewanDesignLayout layout) {
+  Widget _buildBackButton(HitungHewanDesignLayout layout, double top) {
     final size = 46 * layout.scale;
-    final position = layout.point(26, 109);
 
     return Positioned(
-      left: position.dx,
-      top: position.dy,
+      left: 20 * layout.scale,
+      top: top,
       width: size,
       height: size,
       child: Material(
@@ -241,21 +252,19 @@ class _HitungHewanScreenState extends State<HitungHewanScreen>
     );
   }
 
-  Widget _buildInstruction(HitungHewanDesignLayout layout) {
-    final position = layout.point(83, 109);
-
+  Widget _buildInstruction(HitungHewanDesignLayout layout, double top) {
     return Positioned(
-      left: position.dx,
-      top: position.dy,
-      width: 312 * layout.scale,
+      left: 78 * layout.scale,
+      top: top,
+      width: layout.size.width - 98 * layout.scale,
       child: MediaQuery.withClampedTextScaling(
         maxScaleFactor: 1.15,
         child: Text(
-          'Yuk, hitung ada berapa\nbebek di gambar ini!',
+          'Yuk, hitung ada berapa\n${_currentLevel.animalName} di gambar ini!',
           key: const Key('hitung_hewan_instruction'),
           style: TextStyle(
             fontSize: 20.5 * layout.scale,
-            height: 1.26,
+            height: 1.22,
             fontWeight: FontWeight.w900,
             color: const Color(0xFF4632AB),
             letterSpacing: -0.3 * layout.scale,

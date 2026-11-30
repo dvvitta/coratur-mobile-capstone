@@ -157,4 +157,37 @@ void main() {
     expect(find.byType(HitungHewanScreen), findsNothing);
     expect(find.text('buka'), findsOneWidget);
   });
+
+  testWidgets(
+    'pindah level bebek ke kucing memperbarui teks instruksi dan opsi angka',
+    (tester) async {
+      setPhoneSize(tester);
+      await tester.pumpWidget(wrap(const HitungHewanScreen()));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('bebek di gambar ini!'), findsOneWidget);
+
+      // Jawab bebek benar (5)
+      await tester.tap(find.byKey(const Key('hitung_hewan_answer_5')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+
+      expect(find.byKey(const Key('hitung_hewan_result_popup')), findsOneWidget);
+      // Tap aksi popup (lanjut ke level berikutnya)
+      await tester.tap(find.byKey(const Key('hitung_hewan_result_action_button')));
+      await tester.pumpAndSettle();
+
+      // Sekarang level kucing
+      expect(find.textContaining('kucing di gambar ini!'), findsOneWidget);
+      expect(find.byKey(const Key('hitung_hewan_answer_1')), findsOneWidget);
+      expect(find.byKey(const Key('hitung_hewan_answer_2')), findsOneWidget);
+      expect(find.byKey(const Key('hitung_hewan_answer_3')), findsOneWidget);
+
+      // Jawab kucing benar (2)
+      await tester.tap(find.byKey(const Key('hitung_hewan_answer_2')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('Hebat! Jawabanmu benar'), findsOneWidget);
+    },
+  );
 }
