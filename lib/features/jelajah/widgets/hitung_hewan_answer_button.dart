@@ -4,6 +4,7 @@ class HitungHewanAnswerButton extends StatefulWidget {
   const HitungHewanAnswerButton({
     super.key,
     required this.value,
+    this.colorIndex,
     required this.scale,
     required this.isSelected,
     required this.isWrong,
@@ -11,6 +12,7 @@ class HitungHewanAnswerButton extends StatefulWidget {
   });
 
   final int value;
+  final int? colorIndex;
   final double scale;
   final bool isSelected;
   final bool isWrong;
@@ -25,26 +27,29 @@ class _HitungHewanAnswerButtonState extends State<HitungHewanAnswerButton> {
   bool _hovered = false;
   bool _pressed = false;
 
-  static const _palette = <int, _CandyColors>{
-    4: _CandyColors(
+  static const _palette = <_CandyColors>[
+    // 0: Candy Pink / Merah Muda
+    _CandyColors(
       faceTop: Color(0xFFFE6BA4),
       faceBottom: Color(0xFFFB4D86),
       edge: Color(0xFFD42862),
       selectionRing: Color(0xFFFFB4CA),
     ),
-    5: _CandyColors(
+    // 1: Candy Blue / Biru Cerah
+    _CandyColors(
       faceTop: Color(0xFF3FB6FB),
       faceBottom: Color(0xFF26A2F4),
       edge: Color(0xFF1B87D6),
       selectionRing: Color(0xFF8DDBFF),
     ),
-    6: _CandyColors(
+    // 2: Candy Yellow / Kuning Keemasan
+    _CandyColors(
       faceTop: Color(0xFFFFE979),
       faceBottom: Color(0xFFFFDE3D),
       edge: Color(0xFFF2C900),
       selectionRing: Color(0xFFFFE03D),
     ),
-  };
+  ];
 
   @override
   Widget build(BuildContext context) {
@@ -55,7 +60,11 @@ class _HitungHewanAnswerButtonState extends State<HitungHewanAnswerButton> {
     final edgeHeight = 9 * s;
     final radius = 26 * s;
 
-    final colors = _palette[widget.value] ?? _palette[5]!;
+    final paletteIndex = widget.colorIndex != null
+        ? (widget.colorIndex! % _palette.length)
+        : ((widget.value - 4) % _palette.length + _palette.length) %
+            _palette.length;
+    final colors = _palette[paletteIndex];
     final highlighted =
         widget.isSelected || _hovered || _pressed || widget.isWrong;
     final pressed = _pressed && !widget.isWrong;

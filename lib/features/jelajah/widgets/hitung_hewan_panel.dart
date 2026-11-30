@@ -86,6 +86,7 @@ class HitungHewanPanel extends StatelessWidget {
                         HitungHewanAnswerButton(
                           key: Key('hitung_hewan_answer_${options[i]}'),
                           value: options[i],
+                          colorIndex: i,
                           scale: panelScale,
                           isSelected: selected == options[i],
                           isWrong: wrongValue == options[i],
