@@ -15,6 +15,7 @@ import '../features/authentication/repositories/auth_repository.dart';
 import '../features/authentication/services/remembered_email_store.dart';
 import '../features/missions/repositories/mission_repository.dart';
 import '../features/sketch_challenge/models/level_item_model.dart';
+import '../features/sketch_challenge/models/sketch_challenge_models.dart';
 import '../features/sketch_challenge/repositories/sketch_challenge_complete_repository.dart';
 import '../features/sketch_challenge/repositories/sketch_challenge_repository.dart';
 import 'session_store.dart';
@@ -141,7 +142,8 @@ class AppDependencies {
       final data = jsonDecode(response.body) as Map<String, dynamic>;
       return {
         'className': (data['classroom_name'] as String?) ?? 'Kelas',
-        'teacherName': 'Guru: ${(data['teacher_name'] as String?) ?? 'Guru Kelas'}',
+        'teacherName':
+            'Guru: ${(data['teacher_name'] as String?) ?? 'Guru Kelas'}',
       };
     }
     throw appFailureFromResponse(response);
@@ -240,6 +242,7 @@ class _MockSketchChallengeCompleteRepository
     required int strokeCount,
     required int totalPoints,
     required int durationSeconds,
+    required List<SketchTrace> strokes,
     String? artworkImageUrl,
   }) async => const SketchCompleteResult(
     starsEarned: 3,

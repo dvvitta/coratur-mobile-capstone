@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:http/http.dart' as http;
 
 import '../../core/errors/app_failure.dart';
+import '../../features/sketch_challenge/models/sketch_challenge_models.dart';
 import '../../features/sketch_challenge/repositories/sketch_challenge_complete_repository.dart';
 import 'api_error.dart';
 
@@ -26,6 +27,7 @@ class RemoteSketchChallengeCompleteRepository
     required int strokeCount,
     required int totalPoints,
     required int durationSeconds,
+    required List<SketchTrace> strokes,
     String? artworkImageUrl,
   }) async {
     final token = tokenProvider();
@@ -45,6 +47,7 @@ class RemoteSketchChallengeCompleteRepository
       'stroke_count': strokeCount,
       'total_points': totalPoints,
       'duration_seconds': durationSeconds,
+      'strokes': strokes.map((trace) => trace.points).toList(growable: false),
       // ignore: use_null_aware_elements
       if (artworkImageUrl != null) 'artwork_image_url': artworkImageUrl,
     };
@@ -76,11 +79,12 @@ class RemoteSketchChallengeCompleteRepository
     try {
       final json = jsonDecode(response.body) as Map<String, dynamic>;
       return SketchCompleteResult(
-        starsEarned: (json['stars_earned'] as num?)?.toInt() ?? 1,
-        scoreAdded: (json['score_added'] as num?)?.toInt() ?? 10,
+        starsEarned: (json['stars_earned'] as num?)?.toInt() ?? 0,
+        scoreAdded: (json['score_added'] as num?)?.toInt() ?? 0,
         totalStars: (json['total_stars'] as num?)?.toInt() ?? 0,
         unlockedLevelId: json['unlocked_level_id'] as String?,
-        feedbackMessage: json['feedback_message'] as String? ?? 'Bagus!',
+        feedbackMessage:
+            json['feedback_message'] as String? ?? 'Gambar belum bisa dinilai.',
       );
     } catch (_) {
       throw const AppFailure(

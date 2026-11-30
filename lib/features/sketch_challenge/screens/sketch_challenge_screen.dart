@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../../../core/constants/asset_paths.dart';
 import '../../../core/errors/app_failure.dart';
 import '../models/sketch_challenge_models.dart';
+import '../models/sketch_guide_layout.dart';
 import '../repositories/sketch_challenge_complete_repository.dart';
 import '../widgets/sketch_drawing_board.dart';
 import '../widgets/sketch_header.dart';
@@ -120,6 +121,8 @@ class _SketchChallengeScreenState extends State<SketchChallengeScreen> {
     final strokeCount = lines.length;
     final totalPoints = lines.fold(0, (sum, l) => sum + l.points.length);
     final durationSeconds = DateTime.now().difference(_startedAt).inSeconds;
+    final strokes = SketchGuideLayout(boardSize: _canvasSize)
+        .normalizeLines(lines);
 
     SketchCompleteResult result;
     try {
@@ -129,13 +132,15 @@ class _SketchChallengeScreenState extends State<SketchChallengeScreen> {
                 strokeCount: strokeCount,
                 totalPoints: totalPoints,
                 durationSeconds: durationSeconds,
+                strokes: strokes,
               ) ??
               Future.value(
                 const SketchCompleteResult(
-                  starsEarned: 3,
-                  scoreAdded: 20,
-                  totalStars: 20,
-                  feedbackMessage: 'Wah, hebat sekali! Kamu berhasil!',
+                  starsEarned: 0,
+                  scoreAdded: 0,
+                  totalStars: 0,
+                  feedbackMessage:
+                      'Penilaian gambar belum tersedia. Coba lagi ya!',
                 ),
               ));
     } on AppFailure catch (error) {
@@ -265,16 +270,19 @@ class _SketchChallengeScreenState extends State<SketchChallengeScreen> {
                 SketchPalette(
                   colors: _paletteColors,
                   selectedColor: _selectedColor,
-                  onColorSelected: (color) => setState(() => _selectedColor = color),
+                  onColorSelected: (color) =>
+                      setState(() => _selectedColor = color),
                 ),
                 const SizedBox(height: 12),
                 SizedBox(
                   height: 52,
                   child: FilledButton(
                     key: const Key('sketch_finish_button'),
-                    onPressed: _onFinish,
+                    onPressed: _lines.isEmpty || _submitting ? null : _onFinish,
                     style: FilledButton.styleFrom(
                       backgroundColor: const Color(0xFF7C4DFF),
+                      disabledBackgroundColor: const Color(0xFFD9D2F2),
+                      disabledForegroundColor: Colors.white,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(18),
                       ),

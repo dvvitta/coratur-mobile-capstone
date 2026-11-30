@@ -23,10 +23,18 @@ class SketchChallengeResultScreen extends StatelessWidget {
   final List<DrawnLine> lines;
   final Size canvasSize;
   final int scoreAdded;
-  final int starsEarned; // 1–3 dari BE
+  final int starsEarned; // 0–3 dari BE
   final String feedbackMessage;
   final VoidCallback? onNext;
   final VoidCallback? onRetry;
+
+  bool get _hasStars => starsEarned > 0;
+
+  String get _title {
+    if (!_hasStars) return 'Belum Tepat';
+    if (starsEarned == 1) return 'Semangat!';
+    return 'Hebat!';
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -57,10 +65,10 @@ class SketchChallengeResultScreen extends StatelessWidget {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Text(
-                        'Hebat!',
+                      Text(
+                        _title,
                         textAlign: TextAlign.center,
-                        style: TextStyle(
+                        style: const TextStyle(
                           fontSize: 48,
                           fontWeight: FontWeight.w900,
                           color: Color(0xFF5B2EE0),
@@ -82,10 +90,15 @@ class SketchChallengeResultScreen extends StatelessWidget {
                       ResultStarsDisplay(starsEarned: starsEarned),
                       ResultDrawingCard(lines: lines, canvasSize: canvasSize),
                       const SizedBox(height: 18),
-                      _buildScoreBadge(),
+                      if (_hasStars)
+                        _buildScoreBadge()
+                      else
+                        _buildNoScoreBadge(),
                       const SizedBox(height: 24),
-                      _buildNextButton(context),
-                      const SizedBox(height: 12),
+                      if (_hasStars) ...[
+                        _buildNextButton(context),
+                        const SizedBox(height: 12),
+                      ],
                       _buildRetryButton(context),
                     ],
                   ),
@@ -125,6 +138,34 @@ class SketchChallengeResultScreen extends StatelessWidget {
     );
   }
 
+  Widget _buildNoScoreBadge() {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF4F2FA),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFE2DDF0), width: 1.2),
+      ),
+      child: const Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(Icons.star_border_rounded, size: 30, color: Color(0xFF9C94B8)),
+          SizedBox(width: 8),
+          Flexible(
+            child: Text(
+              'Belum dapat skor',
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w800,
+                color: Color(0xFF5E5875),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildNextButton(BuildContext context) {
     return SizedBox(
       width: double.infinity,
@@ -152,28 +193,50 @@ class SketchChallengeResultScreen extends StatelessWidget {
   }
 
   Widget _buildRetryButton(BuildContext context) {
+    final onPressed = onRetry ?? () => Navigator.of(context).pop();
+
     return SizedBox(
       width: double.infinity,
       height: 52,
-      child: OutlinedButton(
-        key: const Key('result_retry_button'),
-        onPressed: onRetry ?? () => Navigator.of(context).pop(),
-        style: OutlinedButton.styleFrom(
-          side: const BorderSide(color: Color(0xFF6B33EB), width: 1.5),
-          backgroundColor: const Color(0xFFF9F9FC),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
-        ),
-        child: const Text(
-          'Ulangi Gambar Ini',
-          style: TextStyle(
-            fontSize: 15,
-            fontWeight: FontWeight.w800,
-            color: Color(0xFF6B33EB),
-          ),
-        ),
-      ),
+      child: _hasStars
+          ? OutlinedButton(
+              key: const Key('result_retry_button'),
+              onPressed: onPressed,
+              style: OutlinedButton.styleFrom(
+                side: const BorderSide(color: Color(0xFF6B33EB), width: 1.5),
+                backgroundColor: const Color(0xFFF9F9FC),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
+              ),
+              child: const Text(
+                'Ulangi Gambar Ini',
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w800,
+                  color: Color(0xFF6B33EB),
+                ),
+              ),
+            )
+          : FilledButton(
+              key: const Key('result_retry_button'),
+              onPressed: onPressed,
+              style: FilledButton.styleFrom(
+                backgroundColor: const Color(0xFF7546F8),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                elevation: 0,
+              ),
+              child: const Text(
+                'Coba Lagi',
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w800,
+                  color: Colors.white,
+                ),
+              ),
+            ),
     );
   }
 }

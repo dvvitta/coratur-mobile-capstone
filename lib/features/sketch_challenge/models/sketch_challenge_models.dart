@@ -12,6 +12,16 @@ class DrawnLine {
   final double strokeWidth;
 }
 
+/// Satu coretan yang sudah dinormalisasi terhadap kotak panduan.
+///
+/// Koordinat `[x, y]` memakai lebar panduan sebagai satuan, sehingga nilai
+/// `y` bisa sedikit melewati 1 (aset panduan 600 × 650).
+class SketchTrace {
+  const SketchTrace(this.points);
+
+  final List<List<double>> points;
+}
+
 class SketchChallengePrompt {
   const SketchChallengePrompt({
     required this.id,

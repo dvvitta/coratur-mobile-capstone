@@ -9,6 +9,22 @@ class ResultStarsDisplay extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (starsEarned <= 0) {
+      return const SizedBox(
+        height: 100,
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.star_border_rounded, size: 68, color: Color(0xFFD8D3E8)),
+            SizedBox(width: 6),
+            Icon(Icons.star_border_rounded, size: 68, color: Color(0xFFD8D3E8)),
+            SizedBox(width: 6),
+            Icon(Icons.star_border_rounded, size: 68, color: Color(0xFFD8D3E8)),
+          ],
+        ),
+      );
+    }
+
     return SizedBox(
       height: 100,
       child: Stack(
@@ -31,7 +47,7 @@ class ResultStarsDisplay extends StatelessWidget {
             ),
           if (starsEarned >= 3)
             Positioned(
-              right: 20,
+              right: 2,
               bottom: 0,
               child: Image.asset(AssetPaths.star, width: 90, height: 90),
             ),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import '../models/sketch_challenge_models.dart';
+import '../models/sketch_guide_layout.dart';
 import 'sketch_canvas_painter.dart';
 
 class SketchDrawingBoard extends StatelessWidget {
@@ -102,7 +103,9 @@ class SketchDrawingBoard extends StatelessWidget {
                     children: [
                       if (guideAssetPath != null)
                         Padding(
-                          padding: const EdgeInsets.all(12.0),
+                          padding: const EdgeInsets.all(
+                            SketchGuideLayout.guidePadding,
+                          ),
                           child: _buildGuideWidget(guideAssetPath!),
                         ),
                       Listener(
