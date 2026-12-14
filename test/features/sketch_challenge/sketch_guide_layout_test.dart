@@ -15,6 +15,27 @@ void main() {
     expect(rect.height, closeTo(364, 0.001));
   });
 
+  test('normalize mengikuti viewport crop panduan', () {
+    const layout = SketchGuideLayout(
+      boardSize: Size(300, 300),
+      viewport: Rect.fromLTWH(100, 200, 200, 100),
+    );
+    final rect = layout.guideRect;
+
+    expect(rect.left, closeTo(12, 0.001));
+    expect(rect.top, closeTo(81, 0.001));
+    expect(rect.width, closeTo(276, 0.001));
+    expect(rect.height, closeTo(138, 0.001));
+
+    final topLeft = layout.normalize(rect.topLeft);
+    expect(topLeft.dx, closeTo(100 / 600, 0.0001));
+    expect(topLeft.dy, closeTo(200 / 600, 0.0001));
+
+    final bottomRight = layout.normalize(rect.bottomRight);
+    expect(bottomRight.dx, closeTo(300 / 600, 0.0001));
+    expect(bottomRight.dy, closeTo(300 / 600, 0.0001));
+  });
+
   test('normalize memakai lebar panduan untuk kedua sumbu', () {
     const layout = SketchGuideLayout(boardSize: Size(360, 400));
 

@@ -15,10 +15,12 @@ class SketchGuideLayout {
     required this.boardSize,
     this.padding = guidePadding,
     this.designSize = guideDesignSize,
+    this.viewport = fullViewport,
   });
 
   static const double guidePadding = 12;
   static const Size guideDesignSize = Size(600, 650);
+  static const Rect fullViewport = Rect.fromLTWH(0, 0, 600, 650);
 
   static const double _minPointDistance = 0.0035; // ~2 px pada panduan 600 px
   static const int _maxPointsPerStroke = 400;
@@ -27,19 +29,20 @@ class SketchGuideLayout {
   final Size boardSize;
   final double padding;
   final Size designSize;
+  final Rect viewport;
 
-  /// Kotak tempat gambar panduan benar-benar digambar di dalam board.
+  /// Kotak tempat bagian panduan yang terlihat digambar di dalam board.
   Rect get guideRect {
     final innerWidth = boardSize.width - padding * 2;
     final innerHeight = boardSize.height - padding * 2;
     if (innerWidth <= 0 || innerHeight <= 0) return Rect.zero;
 
     final scale = math.min(
-      innerWidth / designSize.width,
-      innerHeight / designSize.height,
+      innerWidth / viewport.width,
+      innerHeight / viewport.height,
     );
-    final width = designSize.width * scale;
-    final height = designSize.height * scale;
+    final width = viewport.width * scale;
+    final height = viewport.height * scale;
 
     return Rect.fromLTWH(
       padding + (innerWidth - width) / 2,
@@ -49,13 +52,16 @@ class SketchGuideLayout {
     );
   }
 
+  double get _scale => guideRect.width / viewport.width;
+
   /// Ubah titik board menjadi koordinat template (0–1 pada sumbu x).
   Offset normalize(Offset point) {
     final rect = guideRect;
     if (rect.width <= 0) return Offset.zero;
+    final scale = _scale;
     return Offset(
-      (point.dx - rect.left) / rect.width,
-      (point.dy - rect.top) / rect.width,
+      (viewport.left + (point.dx - rect.left) / scale) / designSize.width,
+      (viewport.top + (point.dy - rect.top) / scale) / designSize.width,
     );
   }
 
@@ -67,6 +73,7 @@ class SketchGuideLayout {
   List<SketchTrace> normalizeLines(List<DrawnLine> lines) {
     final rect = guideRect;
     if (rect.width <= 0) return const [];
+    final scale = _scale;
 
     final traces = <SketchTrace>[];
     var totalPoints = 0;
@@ -77,8 +84,8 @@ class SketchGuideLayout {
 
       for (final raw in line.points) {
         final normalized = Offset(
-          (raw.dx - rect.left) / rect.width,
-          (raw.dy - rect.top) / rect.width,
+          (viewport.left + (raw.dx - rect.left) / scale) / designSize.width,
+          (viewport.top + (raw.dy - rect.top) / scale) / designSize.width,
         );
         if (!normalized.dx.isFinite || !normalized.dy.isFinite) continue;
         if (previous != null &&

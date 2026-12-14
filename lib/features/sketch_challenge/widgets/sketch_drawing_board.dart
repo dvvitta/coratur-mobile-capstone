@@ -10,6 +10,7 @@ class SketchDrawingBoard extends StatelessWidget {
     super.key,
     required this.title,
     this.guideAssetPath,
+    this.guideViewport = SketchGuideLayout.fullViewport,
     required this.lines,
     required this.onPointerDown,
     required this.onPointerMove,
@@ -17,11 +18,13 @@ class SketchDrawingBoard extends StatelessWidget {
     required this.onPointerCancel,
     required this.onUndo,
     required this.onClear,
+    this.isEraserActive = false,
     this.onSizeChanged,
   });
 
   final String title;
   final String? guideAssetPath;
+  final Rect guideViewport;
   final List<DrawnLine> lines;
   final ValueChanged<PointerDownEvent> onPointerDown;
   final ValueChanged<PointerMoveEvent> onPointerMove;
@@ -29,6 +32,7 @@ class SketchDrawingBoard extends StatelessWidget {
   final ValueChanged<PointerCancelEvent> onPointerCancel;
   final VoidCallback onUndo;
   final VoidCallback onClear;
+  final bool isEraserActive;
   final ValueChanged<Size>? onSizeChanged;
 
   @override
@@ -85,6 +89,7 @@ class SketchDrawingBoard extends StatelessWidget {
                       _buildAssetButton(
                         key: const Key('sketch_clear_button'),
                         assetPath: 'assets/images/eraser.png',
+                        isActive: isEraserActive,
                         onTap: onClear,
                       ),
                     ],
@@ -102,12 +107,7 @@ class SketchDrawingBoard extends StatelessWidget {
                     fit: StackFit.expand,
                     children: [
                       if (guideAssetPath != null)
-                        Padding(
-                          padding: const EdgeInsets.all(
-                            SketchGuideLayout.guidePadding,
-                          ),
-                          child: _buildGuideWidget(guideAssetPath!),
-                        ),
+                        _buildGuideWidget(guideAssetPath!, guideViewport),
                       Listener(
                         behavior: HitTestBehavior.opaque,
                         onPointerDown: onPointerDown,
@@ -130,14 +130,46 @@ class SketchDrawingBoard extends StatelessWidget {
     );
   }
 
-  Widget _buildGuideWidget(String path) {
-    if (path.toLowerCase().endsWith('.svg')) {
-      return SvgPicture.asset(path, fit: BoxFit.contain);
-    }
-    return Image.asset(
-      path,
-      fit: BoxFit.contain,
-      errorBuilder: (_, _, _) => const SizedBox(),
+  Widget _buildGuideWidget(String path, Rect viewport) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final layout = SketchGuideLayout(
+          boardSize: Size(constraints.maxWidth, constraints.maxHeight),
+          viewport: viewport,
+        );
+        final rect = layout.guideRect;
+        final scale = rect.width / viewport.width;
+        const design = SketchGuideLayout.guideDesignSize;
+        final isSvg = path.toLowerCase().endsWith('.svg');
+
+        return Stack(
+          children: [
+            Positioned.fromRect(
+              rect: rect,
+              child: ClipRect(
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    Positioned(
+                      left: -viewport.left * scale,
+                      top: -viewport.top * scale,
+                      width: design.width * scale,
+                      height: design.height * scale,
+                      child: isSvg
+                          ? SvgPicture.asset(path, fit: BoxFit.fill)
+                          : Image.asset(
+                              path,
+                              fit: BoxFit.fill,
+                              errorBuilder: (_, _, _) => const SizedBox(),
+                            ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 
@@ -170,6 +202,7 @@ class SketchDrawingBoard extends StatelessWidget {
     required Key key,
     required String assetPath,
     required VoidCallback onTap,
+    bool isActive = false,
   }) {
     return Material(
       color: Colors.transparent,
@@ -182,11 +215,18 @@ class SketchDrawingBoard extends StatelessWidget {
           width: 38,
           height: 38,
           decoration: BoxDecoration(
-            color: const Color(0xFFF5F3FF),
+            color: isActive ? const Color(0xFF7C4DFF) : const Color(0xFFF5F3FF),
             borderRadius: BorderRadius.circular(12),
+            border: isActive
+                ? Border.all(color: const Color(0xFF4C1D95), width: 1.5)
+                : null,
           ),
           padding: const EdgeInsets.all(7),
-          child: Image.asset(assetPath, fit: BoxFit.contain),
+          child: Image.asset(
+            assetPath,
+            fit: BoxFit.contain,
+            color: isActive ? Colors.white : null,
+          ),
         ),
       ),
     );

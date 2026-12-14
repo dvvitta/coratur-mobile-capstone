@@ -13,11 +13,19 @@ class SketchCanvasPainter extends CustomPainter {
       if (line.points.isEmpty) continue;
 
       final paint = Paint()
-        ..color = line.color
+        ..color = line.brush == SketchBrush.neon
+            ? line.color.withValues(alpha: 0.72)
+            : line.color
         ..strokeCap = StrokeCap.round
         ..strokeJoin = StrokeJoin.round
         ..strokeWidth = line.strokeWidth
         ..style = PaintingStyle.stroke;
+      if (line.brush == SketchBrush.neon) {
+        paint.maskFilter = const MaskFilter.blur(BlurStyle.normal, 3);
+      } else if (line.brush == SketchBrush.chalk) {
+        paint.shader = null;
+        paint.color = line.color.withValues(alpha: 0.55);
+      }
 
       if (line.points.length == 1) {
         canvas.drawCircle(

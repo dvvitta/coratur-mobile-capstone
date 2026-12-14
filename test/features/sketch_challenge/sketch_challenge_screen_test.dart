@@ -3,7 +3,9 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:curator/features/sketch_challenge/models/sketch_challenge_models.dart';
 import 'package:curator/features/sketch_challenge/repositories/sketch_challenge_complete_repository.dart';
+import 'package:curator/features/sketch_challenge/screens/sketch_challenge_result_screen.dart';
 import 'package:curator/features/sketch_challenge/screens/sketch_challenge_screen.dart';
+import 'package:curator/features/sketch_challenge/widgets/result_drawing_card.dart';
 import 'package:curator/features/sketch_challenge/widgets/sketch_drawing_board.dart';
 
 class _FakeCompleteRepository implements SketchChallengeCompleteRepository {
@@ -66,6 +68,30 @@ void main() {
         'Gambarnya belum mengikuti garis putus-putus. Coba lagi ya!',
   );
 
+  testWidgets('warna dan kuas terpilih dipakai saat menggambar', (
+    tester,
+  ) async {
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+    tester.view.physicalSize = const Size(412, 917);
+    tester.view.devicePixelRatio = 1;
+
+    await tester.pumpWidget(harness());
+    await tester.tap(find.byKey(const ValueKey('sketch_color_3')));
+    await tester.tap(find.byKey(const ValueKey('sketch_brush_Spidol')));
+    await tester.pump();
+    await drawStroke(tester);
+
+    final board = tester.widget<SketchDrawingBoard>(
+      find.byType(SketchDrawingBoard),
+    );
+    expect(board.lines.single.color, const Color(0xFFEF4444));
+    expect(board.lines.single.brush, SketchBrush.marker);
+    expect(board.lines.single.strokeWidth, 10);
+  });
+
   testWidgets(
     'menampilkan header, skor bintang, instruksi, canvas, dan palet',
     (tester) async {
@@ -91,9 +117,7 @@ void main() {
     },
   );
 
-  testWidgets('interaksi menggambar, undo, dan clear canvas bekerja', (
-    tester,
-  ) async {
+  testWidgets('interaksi menggambar, undo, dan eraser bekerja', (tester) async {
     addTearDown(() {
       tester.view.resetPhysicalSize();
       tester.view.resetDevicePixelRatio();
@@ -112,6 +136,15 @@ void main() {
     await tester.tap(find.byKey(const Key('sketch_clear_button')));
     await tester.pump();
 
+    await drawStroke(tester);
+    await tester.pump();
+    final board = tester.widget<SketchDrawingBoard>(
+      find.byType(SketchDrawingBoard),
+    );
+    expect(board.lines, isEmpty);
+
+    await tester.tap(find.byKey(const Key('sketch_clear_button')));
+    await tester.pump();
     await drawStroke(tester);
     await tester.tap(find.byKey(const Key('sketch_finish_button')));
     await tester.pumpAndSettle();
@@ -201,5 +234,98 @@ void main() {
 
     expect(find.text('Belum Tepat'), findsOneWidget);
     expect(find.byKey(const Key('result_next_button')), findsNothing);
+  });
+
+  testWidgets('tablet dan HP landscape memakai kanvas kiri + panel kanan', (
+    tester,
+  ) async {
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+    tester.view.physicalSize = const Size(1024, 768);
+    tester.view.devicePixelRatio = 1;
+
+    await tester.pumpWidget(harness());
+    await tester.pumpAndSettle();
+
+    expect(find.text('Sketch Challenge'), findsOneWidget);
+    final board = tester.getRect(find.byType(SketchDrawingBoard));
+    final finish = tester.getRect(
+      find.byKey(const Key('sketch_finish_button')),
+    );
+    expect(finish.left, greaterThan(board.right));
+    expect(tester.takeException(), isNull);
+
+    await drawStroke(tester);
+    expect(
+      tester
+          .widget<FilledButton>(find.byKey(const Key('sketch_finish_button')))
+          .onPressed,
+      isNotNull,
+    );
+
+    // HP diputar: layout landscape HP, kanvas tetap di kiri panel.
+    tester.view.physicalSize = const Size(915, 412);
+    await tester.pumpWidget(harness());
+    await tester.pumpAndSettle();
+
+    expect(find.text('Sketch Challenge'), findsOneWidget);
+    final boardPhone = tester.getRect(find.byType(SketchDrawingBoard));
+    final finishPhone = tester.getRect(
+      find.byKey(const Key('sketch_finish_button')),
+    );
+    expect(finishPhone.left, greaterThan(boardPhone.right));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('result screen memakai 2 kolom di tablet dan HP landscape', (
+    tester,
+  ) async {
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+
+    Widget resultApp() => MaterialApp(
+      home: SketchChallengeResultScreen(
+        prompt: const SketchChallengePrompt(
+          id: 'bebek',
+          title: 'Bebek',
+          instruction: 'Gambar bebek',
+          stepText: '1/5',
+        ),
+        lines: const [
+          DrawnLine(
+            color: Color(0xFF7C4DFF),
+            strokeWidth: 5,
+            points: [Offset(40, 40), Offset(140, 120)],
+          ),
+        ],
+        canvasSize: const Size(300, 300),
+        scoreAdded: 20,
+        starsEarned: 3,
+        feedbackMessage: 'Kupu-kupumu sudah jadi!',
+      ),
+    );
+
+    tester.view.physicalSize = const Size(1024, 768);
+    tester.view.devicePixelRatio = 1;
+    await tester.pumpWidget(resultApp());
+    await tester.pumpAndSettle();
+
+    final title = tester.getRect(find.text('Hebat!'));
+    final card = tester.getRect(find.byType(ResultDrawingCard));
+    expect(card.left, greaterThan(title.right));
+    expect(tester.takeException(), isNull);
+
+    tester.view.physicalSize = const Size(915, 412);
+    await tester.pumpWidget(resultApp());
+    await tester.pumpAndSettle();
+
+    final titlePhone = tester.getRect(find.text('Hebat!'));
+    final cardPhone = tester.getRect(find.byType(ResultDrawingCard));
+    expect(cardPhone.left, greaterThan(titlePhone.right));
+    expect(tester.takeException(), isNull);
   });
 }

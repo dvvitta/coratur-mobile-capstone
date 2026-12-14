@@ -1,15 +1,19 @@
 import 'package:flutter/material.dart';
 
+enum SketchBrush { pencil, marker, neon, chalk }
+
 class DrawnLine {
   const DrawnLine({
     required this.points,
     required this.color,
     this.strokeWidth = 4.0,
+    this.brush = SketchBrush.pencil,
   });
 
   final List<Offset> points;
   final Color color;
   final double strokeWidth;
+  final SketchBrush brush;
 }
 
 /// Satu coretan yang sudah dinormalisasi terhadap kotak panduan.
@@ -29,6 +33,7 @@ class SketchChallengePrompt {
     required this.instruction,
     required this.stepText,
     this.guideAssetPath,
+    this.guideViewport = const Rect.fromLTWH(0, 0, 600, 650),
   });
 
   final String id;
@@ -36,4 +41,7 @@ class SketchChallengePrompt {
   final String instruction;
   final String stepText;
   final String? guideAssetPath;
+
+  /// Bagian viewBox 600 x 650 yang ditampilkan sebagai contoh gambar.
+  final Rect guideViewport;
 }
