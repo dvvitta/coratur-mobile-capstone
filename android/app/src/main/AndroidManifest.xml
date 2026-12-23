@@ -11,7 +11,7 @@
     <!-- Galeri: Android 13+ (API 33+) — hanya izin gambar -->
     <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
     <application
-        android:label="curator"
+        android:label="Sketchoo"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
         android:usesCleartextTraffic="true">

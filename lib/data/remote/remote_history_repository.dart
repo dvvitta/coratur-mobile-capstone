@@ -33,45 +33,69 @@ class RemoteHistoryRepository implements HistoryRepository {
         ? baseUrl.substring(0, baseUrl.length - 1)
         : baseUrl;
     try {
-      final response = await _client
-          .get(
-            Uri.parse('$base/history?limit=100'),
-            headers: {
-              HttpHeaders.acceptHeader: 'application/json',
-              HttpHeaders.authorizationHeader: 'Bearer $token',
-            },
-          )
-          .timeout(const Duration(seconds: 15));
-      if (response.statusCode < 200 || response.statusCode >= 300) {
-        throw appFailureFromResponse(response);
-      }
-      final decoded = jsonDecode(response.body);
-      if (decoded is! Map<String, dynamic>) return const [];
-      final items = decoded['items'];
-      if (items is! List) return const [];
-      return items.whereType<Map<String, dynamic>>().map((item) {
-        final title = _stringValue(item['title']) ?? 'Karya';
-        final score = _asInt(item['score']);
-        return HistoryArtwork(
-          id: _stringValue(item['id']) ?? title,
-          title: title,
-          levelLabel: item['type'] == 'sketch'
-              ? 'Sketch Challenge'
-              : 'Jelajah Cilik',
-          dateLabel: _date(item['created_at'] as String?),
-          imageAssetPath: '',
-          imageUrl:
-              _stringValue(item['artwork_image_url']) ??
-              _stringValue(item['image_url']),
-          status: ArtworkStatus.completed,
-          earnedStars: score > 15
-              ? 3
-              : score > 10
-              ? 2
-              : 1,
-          totalStars: 3,
+      final results = <HistoryArtwork>[];
+      String? cursor;
+      for (var page = 0; page < 10; page++) {
+        final uri = Uri.parse('$base/history').replace(
+          queryParameters: {
+            'limit': '100',
+            if (cursor != null && cursor.isNotEmpty) 'cursor': cursor,
+          },
         );
-      }).toList();
+        final response = await _client
+            .get(
+              uri,
+              headers: {
+                HttpHeaders.acceptHeader: 'application/json',
+                HttpHeaders.authorizationHeader: 'Bearer $token',
+              },
+            )
+            .timeout(const Duration(seconds: 15));
+        if (response.statusCode < 200 || response.statusCode >= 300) {
+          throw appFailureFromResponse(response);
+        }
+        final decoded = jsonDecode(response.body);
+        if (decoded is! Map<String, dynamic>) break;
+        final items = decoded['items'];
+        if (items is! List || items.isEmpty) break;
+        results.addAll(
+          items.whereType<Map<String, dynamic>>().map((item) {
+            final title = _stringValue(item['title']) ?? 'Karya';
+            final score = _asInt(item['score']);
+            final itemType = item['type'] as String?;
+            final isIncompleteExplore = itemType == 'explore' && score <= 0;
+            return HistoryArtwork(
+              id: _stringValue(item['id']) ?? title,
+              title: title,
+              levelLabel: switch (itemType) {
+                'sketch' || 'sketch_challenge' => 'Sketch Challenge',
+                'story' => 'Sketch-to-Story',
+                _ => 'Jelajah Cilik',
+              },
+              dateLabel: _date(item['created_at'] as String?),
+              imageAssetPath: '',
+              imageUrl:
+                  _stringValue(item['artwork_image_url']) ??
+                  _stringValue(item['image_url']),
+              status: isIncompleteExplore
+                  ? ArtworkStatus.inProgress
+                  : ArtworkStatus.completed,
+              earnedStars: isIncompleteExplore
+                  ? 0
+                  : score > 15
+                  ? 3
+                  : score > 10
+                  ? 2
+                  : 1,
+              totalStars: 3,
+            );
+          }),
+        );
+        final nextCursor = decoded['next_cursor'];
+        if (nextCursor is! String || nextCursor.isEmpty) break;
+        cursor = nextCursor;
+      }
+      return results;
     } catch (error) {
       if (error is AppFailure) rethrow;
       throw const AppFailure(

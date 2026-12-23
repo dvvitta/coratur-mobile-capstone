@@ -3,14 +3,27 @@ import 'package:http/http.dart' as http;
 
 import '../data/mock/mock_auth_repository.dart';
 import '../data/remote/api_error.dart';
+import '../data/remote/authenticated_http_client.dart';
 import '../data/remote/remote_auth_repository.dart';
+import '../data/remote/remote_badge_repository.dart';
+import '../data/remote/remote_explore_repository.dart';
+import '../data/remote/remote_leaderboard_repository.dart';
+import '../features/badges/repositories/badge_repository.dart';
+import '../features/jelajah/repositories/explore_repository.dart';
+import '../features/leaderboard/repositories/leaderboard_repository.dart';
 import '../features/profile/models/profile_photo.dart';
+import '../features/profile/repositories/progress_repository.dart';
 import '../data/remote/remote_mission_repository.dart';
+import '../data/remote/remote_notification_repository.dart';
 import '../data/remote/remote_history_repository.dart';
+import '../data/remote/remote_progress_repository.dart';
+import '../features/notifications/repositories/notification_repository.dart';
 import '../features/history/models/history_artwork_model.dart';
 import '../features/history/repositories/history_repository.dart';
 import '../data/remote/remote_sketch_challenge_complete_repository.dart';
 import '../data/remote/remote_sketch_challenge_repository.dart';
+import '../data/remote/remote_sketch_to_story_repository.dart';
+import '../features/sketch_to_story/repositories/sketch_to_story_repository.dart';
 import '../features/authentication/repositories/auth_repository.dart';
 import '../features/authentication/services/remembered_email_store.dart';
 import '../features/missions/repositories/mission_repository.dart';
@@ -31,6 +44,12 @@ class AppDependencies {
     required this.historyRepository,
     required this.sketchChallengeLevelRepository,
     required this.sketchChallengeCompleteRepository,
+    this.sketchToStoryRepository,
+    this.progressRepository,
+    this.badgeRepository,
+    this.exploreRepository,
+    this.notificationRepository,
+    this.leaderboardRepository,
     this.rememberedEmailStore = const SharedPreferencesRememberedEmailStore(),
     this.apiBaseUrl = '',
     this.googleWebClientId = '',
@@ -45,6 +64,12 @@ class AppDependencies {
   final HistoryRepository historyRepository;
   final SketchChallengeLevelRepository sketchChallengeLevelRepository;
   final SketchChallengeCompleteRepository sketchChallengeCompleteRepository;
+  final SketchToStoryRepository? sketchToStoryRepository;
+  final ProgressRepository? progressRepository;
+  final BadgeRepository? badgeRepository;
+  final ExploreRepository? exploreRepository;
+  final NotificationRepository? notificationRepository;
+  final LeaderboardRepository? leaderboardRepository;
   final RememberedEmailStore rememberedEmailStore;
   final String apiBaseUrl;
   final String googleWebClientId;
@@ -69,30 +94,71 @@ class AppDependencies {
     required String apiBaseUrl,
     String? googleWebClientId,
   }) {
-    final sessionStore = SessionStore();
+    final authRepository = RemoteAuthRepository(baseUrl: apiBaseUrl);
+    final sessionStore = SessionStore(
+      tokenRefresher: authRepository.refreshSession,
+    );
+    final authedClient = AuthenticatedHttpClient(sessionStore: sessionStore);
+    final progressRepository = RemoteProgressRepository(
+      baseUrl: apiBaseUrl,
+      tokenProvider: () => sessionStore.accessToken,
+      client: authedClient,
+    );
+    final missionRepository = RemoteMissionRepository(
+      baseUrl: apiBaseUrl,
+      tokenProvider: () => sessionStore.accessToken,
+      client: authedClient,
+    );
     return AppDependencies(
       environment: AppEnvironment.remote,
-      authRepository: RemoteAuthRepository(baseUrl: apiBaseUrl),
+      authRepository: authRepository,
       historyRepository: RemoteHistoryRepository(
         baseUrl: apiBaseUrl,
         tokenProvider: () => sessionStore.accessToken,
+        client: authedClient,
       ),
-      missionRepository: RemoteMissionRepository(
-        baseUrl: apiBaseUrl,
-        tokenProvider: () => sessionStore.accessToken,
-      ),
+      missionRepository: missionRepository,
       sketchChallengeLevelRepository: RemoteSketchChallengeLevelRepository(
         baseUrl: apiBaseUrl,
         tokenProvider: () => sessionStore.accessToken,
+        client: authedClient,
       ),
       sketchChallengeCompleteRepository:
           RemoteSketchChallengeCompleteRepository(
             baseUrl: apiBaseUrl,
             tokenProvider: () => sessionStore.accessToken,
+            client: authedClient,
           ),
+      sketchToStoryRepository: RemoteSketchToStoryRepository(
+        baseUrl: apiBaseUrl,
+        tokenProvider: () => sessionStore.accessToken,
+        client: authedClient,
+      ),
+      progressRepository: progressRepository,
+      badgeRepository: RemoteBadgeRepository(
+        progressRepository: progressRepository,
+      ),
+      exploreRepository: RemoteExploreRepository(
+        baseUrl: apiBaseUrl,
+        tokenProvider: () => sessionStore.accessToken,
+        client: authedClient,
+      ),
+      notificationRepository: RemoteNotificationRepository(
+        missionRepository: missionRepository,
+        progressRepository: progressRepository,
+      ),
+      leaderboardRepository: RemoteLeaderboardRepository(
+        progressRepository: progressRepository,
+        userProvider: () => sessionStore.currentUser,
+        profilePhotoProvider: () => sessionStore.profilePhoto,
+        baseUrl: apiBaseUrl,
+        tokenProvider: () => sessionStore.accessToken,
+        client: authedClient,
+      ),
       apiBaseUrl: apiBaseUrl,
       googleWebClientId: googleWebClientId ?? '',
       sessionStore: sessionStore,
+      client: authedClient,
     );
   }
 

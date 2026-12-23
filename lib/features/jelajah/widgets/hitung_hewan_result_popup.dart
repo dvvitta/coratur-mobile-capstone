@@ -18,7 +18,13 @@ class HitungHewanResultPopup extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scale = math.min(layout.size.width / 412, layout.size.height / 917);
+    final isLandscape = layout.size.width > layout.size.height;
+    final scale = isLandscape
+        ? math.min(layout.size.width / 412, layout.size.height / 450).clamp(
+            0.7,
+            1.1,
+          )
+        : math.min(layout.size.width / 412, layout.size.height / 917);
     final badgeSize = 88 * scale;
 
     return Positioned.fill(
@@ -208,74 +214,80 @@ class HitungHewanSuccessBanner extends StatelessWidget {
     super.key,
     required this.layout,
     required this.showSuccess,
+    this.inline = false,
   });
 
   final HitungHewanDesignLayout layout;
   final bool showSuccess;
+  final bool inline;
 
   @override
   Widget build(BuildContext context) {
-    return Positioned(
-      left: 0,
-      right: 0,
-      top: layout.topOf(617) - 60 * layout.scale,
-      child: IgnorePointer(
-        child: AnimatedOpacity(
-          opacity: showSuccess ? 1 : 0,
-          duration: const Duration(milliseconds: 220),
-          child: Center(
-            child: Container(
-              key: const Key('hitung_hewan_success_banner'),
-              padding: EdgeInsets.symmetric(
-                horizontal: 18 * layout.scale,
-                vertical: 10 * layout.scale,
+    final s = inline ? 0.92 : layout.scale;
+    final banner = IgnorePointer(
+      child: AnimatedOpacity(
+        opacity: showSuccess ? 1 : 0,
+        duration: const Duration(milliseconds: 220),
+        child: Center(
+          child: Container(
+            key: const Key('hitung_hewan_success_banner'),
+            padding: EdgeInsets.symmetric(
+              horizontal: 18 * s,
+              vertical: 10 * s,
+            ),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(24 * s),
+              border: Border.all(
+                color: const Color(0xFFC7F3D5),
+                width: 2 * s,
               ),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(24 * layout.scale),
-                border: Border.all(
-                  color: const Color(0xFFC7F3D5),
-                  width: 2 * layout.scale,
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x332EC46B),
+                  blurRadius: 16,
+                  offset: Offset(0, 6),
                 ),
-                boxShadow: const [
-                  BoxShadow(
-                    color: Color(0x332EC46B),
-                    blurRadius: 16,
-                    offset: Offset(0, 6),
+              ],
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 24 * s,
+                  height: 24 * s,
+                  decoration: const BoxDecoration(
+                    color: Color(0xFF2EC46B),
+                    shape: BoxShape.circle,
                   ),
-                ],
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    width: 24 * layout.scale,
-                    height: 24 * layout.scale,
-                    decoration: const BoxDecoration(
-                      color: Color(0xFF2EC46B),
-                      shape: BoxShape.circle,
-                    ),
-                    child: Icon(
-                      Icons.check_rounded,
-                      color: Colors.white,
-                      size: 16 * layout.scale,
-                    ),
+                  child: Icon(
+                    Icons.check_rounded,
+                    color: Colors.white,
+                    size: 16 * s,
                   ),
-                  SizedBox(width: 8 * layout.scale),
-                  Text(
-                    'Hebat! Jawabanmu benar',
-                    style: TextStyle(
-                      fontSize: 13.5 * layout.scale,
-                      fontWeight: FontWeight.w900,
-                      color: const Color(0xFF289445),
-                    ),
+                ),
+                SizedBox(width: 8 * s),
+                Text(
+                  'Hebat! Jawabanmu benar',
+                  style: TextStyle(
+                    fontSize: 13.5 * s,
+                    fontWeight: FontWeight.w900,
+                    color: const Color(0xFF289445),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         ),
       ),
+    );
+
+    if (inline) return banner;
+    return Positioned(
+      left: 0,
+      right: 0,
+      top: layout.topOf(617) - 60 * layout.scale,
+      child: banner,
     );
   }
 }

@@ -89,7 +89,11 @@ class ImagePreviewSheet extends StatelessWidget {
 // ── Buttons ───────────────────────────────────────────────────────────────────
 
 class _PrimaryButton extends StatelessWidget {
-  const _PrimaryButton({required this.label, required this.icon, required this.onTap});
+  const _PrimaryButton({
+    required this.label,
+    required this.icon,
+    required this.onTap,
+  });
   final String label;
   final IconData icon;
   final VoidCallback onTap;

@@ -20,4 +20,26 @@ class LevelItem {
   final double xRatio;
   final double yRatio;
   final int highStars;
+
+  LevelItem copyWith({
+    int? levelNumber,
+    String? title,
+    String? subtitle,
+    LevelStatus? status,
+    String? promptId,
+    double? xRatio,
+    double? yRatio,
+    int? highStars,
+  }) {
+    return LevelItem(
+      levelNumber: levelNumber ?? this.levelNumber,
+      title: title ?? this.title,
+      subtitle: subtitle ?? this.subtitle,
+      status: status ?? this.status,
+      promptId: promptId ?? this.promptId,
+      xRatio: xRatio ?? this.xRatio,
+      yRatio: yRatio ?? this.yRatio,
+      highStars: highStars ?? this.highStars,
+    );
+  }
 }

@@ -8,26 +8,32 @@ class UploadOptionCard extends StatelessWidget {
     super.key,
     required this.option,
     required this.onTap,
+    this.compact = false,
   });
 
   final UploadOption option;
   final VoidCallback? onTap;
+  final bool compact;
 
   static const _purple = Color(0xFF7C4DFF);
 
   @override
   Widget build(BuildContext context) {
+    final radius = compact ? 16.0 : 20.0;
+    final circleSize = compact ? 42.0 : 56.0;
     return Material(
       color: Colors.white,
-      borderRadius: BorderRadius.circular(20),
+      borderRadius: BorderRadius.circular(radius),
       child: InkWell(
         key: Key('upload_option_${option.id}'),
         onTap: onTap,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(radius),
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
+          padding: compact
+              ? const EdgeInsets.symmetric(horizontal: 12, vertical: 10)
+              : const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(radius),
             border: Border.all(color: const Color(0xFFE8E4FF), width: 1.5),
             boxShadow: const [
               BoxShadow(
@@ -42,15 +48,19 @@ class UploadOptionCard extends StatelessWidget {
             children: [
               // Icon circle
               Container(
-                width: 56,
-                height: 56,
+                width: circleSize,
+                height: circleSize,
                 decoration: const BoxDecoration(
                   color: _purple,
                   shape: BoxShape.circle,
                 ),
-                child: Icon(option.icon, color: Colors.white, size: 26),
+                child: Icon(
+                  option.icon,
+                  color: Colors.white,
+                  size: compact ? 20 : 26,
+                ),
               ),
-              const SizedBox(width: 16),
+              SizedBox(width: compact ? 12 : 16),
 
               // Teks
               Expanded(
@@ -59,19 +69,19 @@ class UploadOptionCard extends StatelessWidget {
                   children: [
                     Text(
                       option.title,
-                      style: const TextStyle(
-                        fontSize: 18,
+                      style: TextStyle(
+                        fontSize: compact ? 15 : 18,
                         fontWeight: FontWeight.w800,
-                        color: Color(0xFF1A1A2E),
+                        color: const Color(0xFF1A1A2E),
                       ),
                     ),
-                    const SizedBox(height: 4),
+                    SizedBox(height: compact ? 2 : 4),
                     Text(
                       option.description,
-                      style: const TextStyle(
-                        fontSize: 13,
+                      style: TextStyle(
+                        fontSize: compact ? 11.5 : 13,
                         fontWeight: FontWeight.w500,
-                        color: Color(0xFF7A7A9A),
+                        color: const Color(0xFF7A7A9A),
                         height: 1.35,
                       ),
                     ),

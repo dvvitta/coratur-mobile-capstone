@@ -11,7 +11,7 @@ import '../widgets/auth_scroll_view.dart';
 class VerifyResetCodeScreen extends StatefulWidget {
   const VerifyResetCodeScreen({
     super.key,
-    this.email = 'psyy@gmail.com',
+    this.email = '',
     this.authRepository,
   });
 

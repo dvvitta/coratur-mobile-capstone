@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:curator/core/widgets/curator_bottom_nav.dart';
-import 'package:curator/features/leaderboard/models/leaderboard_entry.dart';
-import 'package:curator/features/leaderboard/repositories/leaderboard_repository.dart';
-import 'package:curator/features/leaderboard/screens/leaderboard_screen.dart';
+import 'package:sketchoo/core/widgets/curator_bottom_nav.dart';
+import 'package:sketchoo/features/leaderboard/models/leaderboard_entry.dart';
+import 'package:sketchoo/features/leaderboard/repositories/leaderboard_repository.dart';
+import 'package:sketchoo/features/leaderboard/screens/leaderboard_screen.dart';
+import 'package:sketchoo/features/leaderboard/widgets/leaderboard_podium.dart';
 
 void main() {
   group('LeaderboardScreen Widget Tests', () {
@@ -111,6 +112,33 @@ void main() {
 
       await tester.tap(find.byKey(const Key('nav_profile_button')));
       expect(selected, NavIndex.profile);
+    });
+
+    testWidgets('HP landscape menampilkan podium ringkas vertikal di atas daftar', (tester) async {
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+      tester.view.physicalSize = const Size(844, 390);
+      tester.view.devicePixelRatio = 1;
+
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: LeaderboardScreen(repository: MockLeaderboardRepository()),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final podiumRect = tester.getRect(
+        find.descendant(
+          of: find.byType(LeaderboardPodium),
+          matching: find.byType(Stack),
+        ).first,
+      );
+      final listRect = tester.getRect(find.text('Nadia'));
+      expect(podiumRect.width, lessThan(400));
+      expect(listRect.top, greaterThan(podiumRect.bottom));
+      expect(tester.takeException(), isNull);
     });
   });
 

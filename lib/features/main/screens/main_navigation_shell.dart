@@ -8,6 +8,7 @@ import '../../leaderboard/repositories/leaderboard_repository.dart';
 import '../../leaderboard/screens/leaderboard_screen.dart';
 import '../../missions/repositories/mission_repository.dart';
 import '../../profile/models/profile_photo.dart';
+import '../../profile/repositories/progress_repository.dart';
 import '../../profile/screens/profile_screen.dart';
 import '../../profile/services/profile_photo_service.dart';
 
@@ -26,6 +27,7 @@ class MainNavigationShell extends StatefulWidget {
     this.missionRepository = const MockMissionRepository(),
     this.historyRepository,
     this.leaderboardRepository = const MockLeaderboardRepository(),
+    this.progressRepository,
     this.onLogout,
     this.onJoinClassroom,
   });
@@ -37,6 +39,7 @@ class MainNavigationShell extends StatefulWidget {
   final MissionRepository missionRepository;
   final HistoryRepository? historyRepository;
   final LeaderboardRepository leaderboardRepository;
+  final ProgressRepository? progressRepository;
   final VoidCallback? onLogout;
   final Future<Map<String, String>?> Function(String code)? onJoinClassroom;
 
@@ -112,6 +115,7 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
             userName: name,
             profilePhoto: _activePhoto,
             missionRepository: widget.missionRepository,
+            progressRepository: widget.progressRepository,
           ),
 
           // Index 1 — Leaderboard
@@ -132,6 +136,7 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
             isEmbedded: true,
             userName: name,
             profilePhoto: _activePhoto,
+            progressRepository: widget.progressRepository,
             onProfilePhotoChanged: (photo) {
               setState(() => _activePhoto = photo);
               widget.onProfilePhotoChanged?.call(photo);

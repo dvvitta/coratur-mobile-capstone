@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
-import 'package:curator/app/app_dependencies.dart';
+import 'package:sketchoo/app/app_dependencies.dart';
 
 void main() {
   test('mode development tanpa URL memakai mock', () {

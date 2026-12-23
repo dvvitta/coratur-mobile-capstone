@@ -11,12 +11,14 @@ class HomeMissionsSection extends StatelessWidget {
     required this.loading,
     required this.onSeeAll,
     required this.onOpenMission,
+    this.compact = false,
   });
 
   final List<MissionItem> missions;
   final bool loading;
   final VoidCallback onSeeAll;
   final ValueChanged<MissionItem> onOpenMission;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -31,8 +33,8 @@ class HomeMissionsSection extends StatelessWidget {
         Row(
           children: [
             Container(
-              width: 46,
-              height: 46,
+              width: compact ? 32 : 46,
+              height: compact ? 32 : 46,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 gradient: const LinearGradient(
@@ -51,25 +53,25 @@ class HomeMissionsSection extends StatelessWidget {
               child: Center(
                 child: Image.asset(
                   AssetPaths.star,
-                  width: 26,
-                  height: 26,
+                  width: compact ? 18 : 26,
+                  height: compact ? 18 : 26,
                   fit: BoxFit.contain,
-                  errorBuilder: (_, _, _) => const Icon(
+                  errorBuilder: (_, _, _) => Icon(
                     Icons.star_rounded,
-                    color: Color(0xFFFFB800),
-                    size: 26,
+                    color: const Color(0xFFFFB800),
+                    size: compact ? 18 : 26,
                   ),
                 ),
               ),
             ),
-            const SizedBox(width: 12),
-            const Expanded(
+            SizedBox(width: compact ? 8 : 12),
+            Expanded(
               child: Text(
                 'Misi',
                 style: TextStyle(
-                  fontSize: 22,
+                  fontSize: compact ? 16 : 22,
                   fontWeight: FontWeight.w800,
-                  color: Color(0xFF19162F),
+                  color: const Color(0xFF19162F),
                   letterSpacing: -0.6,
                 ),
               ),
@@ -81,30 +83,33 @@ class HomeMissionsSection extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Text(
+                  Text(
                     'Lihat semua',
                     style: TextStyle(
-                      fontSize: 13.5,
+                      fontSize: compact ? 12 : 13.5,
                       fontWeight: FontWeight.w700,
-                      color: Color(0xFF7042F5),
+                      color: const Color(0xFF7042F5),
                     ),
                   ),
-                  const SizedBox(width: 6),
+                  SizedBox(width: compact ? 2 : 6),
                 ],
               ),
             ),
           ],
         ),
-        const SizedBox(height: 16),
+        SizedBox(height: compact ? 10 : 16),
         ClipRRect(
           borderRadius: BorderRadius.circular(10),
           child: Stack(
             children: [
-              Container(height: 7, color: const Color(0xFFE9E3FA)),
+              Container(
+                height: compact ? 5 : 7,
+                color: const Color(0xFFE9E3FA),
+              ),
               FractionallySizedBox(
                 widthFactor: progress.clamp(0.0, 1.0),
                 child: Container(
-                  height: 7,
+                  height: compact ? 5 : 7,
                   decoration: const BoxDecoration(
                     gradient: LinearGradient(
                       colors: [Color(0xFFA78BFA), Color(0xFF7042F5)],
@@ -115,7 +120,7 @@ class HomeMissionsSection extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(height: 16),
+        SizedBox(height: compact ? 10 : 16),
         _buildList(context),
       ],
     );
@@ -149,17 +154,19 @@ class HomeMissionsSection extends StatelessWidget {
     return Column(
       children: [
         for (var index = 0; index < preview.length; index++) ...[
-          if (index > 0) const SizedBox(height: 12),
+          if (index > 0) SizedBox(height: compact ? 8 : 12),
           if (preview[index].status == MissionStatus.completed)
-            HomeMissionDoneCard(mission: preview[index])
+            HomeMissionDoneCard(mission: preview[index], compact: compact)
           else if (preview[index].status == MissionStatus.inProgress)
             HomeMissionColorsCard(
               mission: preview[index],
+              compact: compact,
               onTap: () => onOpenMission(preview[index]),
             )
           else
             HomeMissionAppleCard(
               mission: preview[index],
+              compact: compact,
               onTap: () => onOpenMission(preview[index]),
             ),
         ],
@@ -173,19 +180,22 @@ class HomeMissionAppleCard extends StatelessWidget {
     super.key,
     required this.mission,
     required this.onTap,
+    this.compact = false,
   });
 
   final MissionItem mission;
   final VoidCallback onTap;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
     return _MissionTile(
       mission: mission,
       iconBackground: const Color(0xFFFFF5E0),
-      iconSize: 34,
-      subtitle: _MissionSubtitle(mission: mission),
-      trailing: _PlayButton(onTap: onTap),
+      iconSize: compact ? 22 : 34,
+      compact: compact,
+      subtitle: _MissionSubtitle(mission: mission, compact: compact),
+      trailing: _PlayButton(onTap: onTap, compact: compact),
     );
   }
 }
@@ -195,18 +205,21 @@ class HomeMissionColorsCard extends StatelessWidget {
     super.key,
     required this.mission,
     required this.onTap,
+    this.compact = false,
   });
 
   final MissionItem mission;
   final VoidCallback onTap;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
     return _MissionTile(
       mission: mission,
       iconBackground: const Color(0xFFF1ECFF),
-      iconSize: 34,
-      subtitle: _MissionSubtitle(mission: mission),
+      iconSize: compact ? 22 : 34,
+      compact: compact,
+      subtitle: _MissionSubtitle(mission: mission, compact: compact),
       belowSubtitle: Row(
         children: [
           Expanded(
@@ -241,33 +254,40 @@ class HomeMissionColorsCard extends StatelessWidget {
           ),
         ],
       ),
-      trailing: _PlayButton(onTap: onTap),
+      trailing: _PlayButton(onTap: onTap, compact: compact),
     );
   }
 }
 
 class HomeMissionDoneCard extends StatelessWidget {
-  const HomeMissionDoneCard({super.key, required this.mission});
+  const HomeMissionDoneCard({
+    super.key,
+    required this.mission,
+    this.compact = false,
+  });
 
   final MissionItem mission;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
+    final badgeSize = compact ? 32.0 : 46.0;
     return _MissionTile(
       mission: mission,
       iconBackground: const Color(0xFFE7FAEE),
-      iconSize: 34,
+      iconSize: compact ? 22 : 34,
+      compact: compact,
       subtitle: Text(
         '${mission.category} • Selesai · +${mission.reward}',
-        style: const TextStyle(
-          fontSize: 12,
+        style: TextStyle(
+          fontSize: compact ? 11 : 12,
           fontWeight: FontWeight.w600,
-          color: Color(0xFF16A34A),
+          color: const Color(0xFF16A34A),
         ),
       ),
       trailing: Container(
-        width: 46,
-        height: 46,
+        width: badgeSize,
+        height: badgeSize,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
           gradient: const LinearGradient(
@@ -283,7 +303,11 @@ class HomeMissionDoneCard extends StatelessWidget {
             ),
           ],
         ),
-        child: const Icon(Icons.check_rounded, color: Colors.white, size: 26),
+        child: Icon(
+          Icons.check_rounded,
+          color: Colors.white,
+          size: compact ? 18 : 26,
+        ),
       ),
     );
   }
@@ -297,6 +321,7 @@ class _MissionTile extends StatelessWidget {
     required this.subtitle,
     required this.trailing,
     this.belowSubtitle,
+    this.compact = false,
   });
 
   final MissionItem mission;
@@ -305,15 +330,19 @@ class _MissionTile extends StatelessWidget {
   final Widget subtitle;
   final Widget trailing;
   final Widget? belowSubtitle;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
+    final iconBoxSize = compact ? 38.0 : 54.0;
     return GlassSurface(
-      radius: 24,
+      radius: compact ? 16 : 24,
       blur: 16,
       tint: const Color(0xBFFFFFFF),
       borderColor: const Color(0xE6FFFFFF),
-      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+      padding: compact
+          ? const EdgeInsets.fromLTRB(10, 8, 10, 8)
+          : const EdgeInsets.fromLTRB(14, 12, 14, 12),
       shadows: const [
         BoxShadow(
           color: Color(0x0F7042F5),
@@ -324,11 +353,11 @@ class _MissionTile extends StatelessWidget {
       child: Row(
         children: [
           Container(
-            width: 54,
-            height: 54,
+            width: iconBoxSize,
+            height: iconBoxSize,
             decoration: BoxDecoration(
               color: iconBackground,
-              borderRadius: BorderRadius.circular(18),
+              borderRadius: BorderRadius.circular(compact ? 12 : 18),
             ),
             child: Center(
               child: Image.asset(
@@ -336,15 +365,15 @@ class _MissionTile extends StatelessWidget {
                 width: iconSize,
                 height: iconSize,
                 fit: BoxFit.contain,
-                errorBuilder: (_, _, _) => const Icon(
+                errorBuilder: (_, _, _) => Icon(
                   Icons.brush_rounded,
-                  size: 26,
-                  color: Color(0xFF7042F5),
+                  size: compact ? 20 : 26,
+                  color: const Color(0xFF7042F5),
                 ),
               ),
             ),
           ),
-          const SizedBox(width: 12),
+          SizedBox(width: compact ? 10 : 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -352,25 +381,25 @@ class _MissionTile extends StatelessWidget {
               children: [
                 Text(
                   mission.title,
-                  maxLines: 1,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 15,
+                  style: TextStyle(
+                    fontSize: compact ? 12.5 : 15,
                     fontWeight: FontWeight.w700,
-                    color: Color(0xFF19162F),
+                    color: const Color(0xFF19162F),
                     letterSpacing: -0.2,
                   ),
                 ),
-                const SizedBox(height: 4),
+                SizedBox(height: compact ? 2 : 4),
                 subtitle,
                 if (belowSubtitle != null) ...[
-                  const SizedBox(height: 8),
+                  SizedBox(height: compact ? 6 : 8),
                   belowSubtitle!,
                 ],
               ],
             ),
           ),
-          const SizedBox(width: 10),
+          SizedBox(width: compact ? 8 : 10),
           trailing,
         ],
       ),
@@ -379,36 +408,37 @@ class _MissionTile extends StatelessWidget {
 }
 
 class _MissionSubtitle extends StatelessWidget {
-  const _MissionSubtitle({required this.mission});
+  const _MissionSubtitle({required this.mission, this.compact = false});
 
   final MissionItem mission;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
     return Text.rich(
       TextSpan(
         text: '${mission.category} • ',
-        style: const TextStyle(
-          fontSize: 12,
+        style: TextStyle(
+          fontSize: compact ? 11 : 12,
           fontWeight: FontWeight.w500,
-          color: Color(0xFF77758A),
+          color: const Color(0xFF77758A),
         ),
         children: [
           WidgetSpan(
             alignment: PlaceholderAlignment.middle,
             child: Image.asset(
               AssetPaths.star,
-              width: 15,
-              height: 15,
+              width: compact ? 12 : 15,
+              height: compact ? 12 : 15,
               fit: BoxFit.contain,
             ),
           ),
           TextSpan(
             text: ' +${mission.reward}',
-            style: const TextStyle(
-              fontSize: 12.5,
+            style: TextStyle(
+              fontSize: compact ? 11.5 : 12.5,
               fontWeight: FontWeight.w800,
-              color: Color(0xFF5835D5),
+              color: const Color(0xFF5835D5),
             ),
           ),
         ],
@@ -418,17 +448,19 @@ class _MissionSubtitle extends StatelessWidget {
 }
 
 class _PlayButton extends StatelessWidget {
-  const _PlayButton({required this.onTap});
+  const _PlayButton({required this.onTap, this.compact = false});
 
   final VoidCallback onTap;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
+    final size = compact ? 32.0 : 46.0;
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        width: 46,
-        height: 46,
+        width: size,
+        height: size,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
           gradient: const LinearGradient(
@@ -444,10 +476,10 @@ class _PlayButton extends StatelessWidget {
             ),
           ],
         ),
-        child: const Icon(
+        child: Icon(
           Icons.play_arrow_rounded,
           color: Colors.white,
-          size: 26,
+          size: compact ? 18 : 26,
         ),
       ),
     );

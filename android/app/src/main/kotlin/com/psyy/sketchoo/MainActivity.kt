@@ -1,4 +1,4 @@
-package com.example.curator
+package com.psyy.sketchoo
 
 import io.flutter.embedding.android.FlutterActivity
 

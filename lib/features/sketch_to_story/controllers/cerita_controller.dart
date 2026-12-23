@@ -7,7 +7,7 @@ enum TtsState { stopped, playing, paused }
 
 /// Controller OOP untuk halaman Cerita Sketch to Story.
 ///
-/// Mengelola state TTS (Text-to-Speech) dan data cerita.
+/// Mengelola state TTS (Text-to-Speech), adegan aktif, dan data cerita.
 /// Tidak menyentuh UI — emit perubahan via [ChangeNotifier].
 class CeritaController extends ChangeNotifier {
   CeritaController({required this.cerita});
@@ -17,15 +17,54 @@ class CeritaController extends ChangeNotifier {
   // ── State ─────────────────────────────────────────────────────────────────
 
   TtsState _ttsState = TtsState.stopped;
+  int _activeSceneIndex = 0;
+  bool _isSfxMuted = false;
 
   TtsState get ttsState => _ttsState;
   bool get isPlaying => _ttsState == TtsState.playing;
+  int get activeSceneIndex => _activeSceneIndex;
+  bool get isSfxMuted => _isSfxMuted;
 
-  // Callback ke screen — butuh plugin TTS aktual (flutter_tts)
+  StoryScene get activeScene {
+    if (cerita.scenes.isEmpty) {
+      return const StoryScene(teks: '');
+    }
+    final safeIndex = _activeSceneIndex.clamp(0, cerita.scenes.length - 1);
+    return cerita.scenes[safeIndex];
+  }
+
+  // Callback ke screen — butuh plugin TTS / audio player aktual.
   VoidCallback? onStartTts;
   VoidCallback? onStopTts;
+  ValueChanged<StorySfxType>? onPlaySfx;
 
   // ── Actions ───────────────────────────────────────────────────────────────
+
+  void toggleSfxMute() {
+    _isSfxMuted = !_isSfxMuted;
+    notifyListeners();
+  }
+
+  /// Memainkan SFX reaksi saat anak mengetuk karakter di panggung cerita.
+  void tappedCharacter() {
+    if (_isSfxMuted) return;
+    final sfx = activeScene.sfxType == StorySfxType.none
+        ? StorySfxType.sparkle
+        : activeScene.sfxType;
+    onPlaySfx?.call(sfx);
+  }
+
+  /// Mengganti adegan aktif (dari progres TTS atau ketukan user pada paragraf).
+  void selectScene(int index, {bool playSfx = true}) {
+    if (cerita.scenes.isEmpty) return;
+    final safeIndex = index.clamp(0, cerita.scenes.length - 1);
+    if (_activeSceneIndex == safeIndex) return;
+    _activeSceneIndex = safeIndex;
+    notifyListeners();
+    if (playSfx && !_isSfxMuted && activeScene.sfxType != StorySfxType.none) {
+      onPlaySfx?.call(activeScene.sfxType);
+    }
+  }
 
   /// Tombol "Mulai Sekarang" ditekan.
   void tappedMulaiSekarang() {

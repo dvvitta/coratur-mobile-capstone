@@ -4,9 +4,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
-import 'package:curator/core/errors/app_failure.dart';
-import 'package:curator/data/remote/remote_mission_repository.dart';
-import 'package:curator/features/missions/models/mission_item.dart';
+import 'package:sketchoo/core/errors/app_failure.dart';
+import 'package:sketchoo/data/remote/remote_mission_repository.dart';
+import 'package:sketchoo/features/missions/models/mission_item.dart';
 
 void main() {
   const baseUrl = 'http://localhost:3000/api/v1';

@@ -1,5 +1,6 @@
 import 'dart:math' as math;
-import 'dart:ui';
+
+import 'package:flutter/painting.dart';
 
 import 'sketch_challenge_models.dart';
 
@@ -14,6 +15,7 @@ class SketchGuideLayout {
   const SketchGuideLayout({
     required this.boardSize,
     this.padding = guidePadding,
+    this.insets,
     this.designSize = guideDesignSize,
     this.viewport = fullViewport,
   });
@@ -28,13 +30,17 @@ class SketchGuideLayout {
 
   final Size boardSize;
   final double padding;
+  final EdgeInsets? insets;
   final Size designSize;
   final Rect viewport;
 
+  EdgeInsets get _resolvedInsets => insets ?? EdgeInsets.all(padding);
+
   /// Kotak tempat bagian panduan yang terlihat digambar di dalam board.
   Rect get guideRect {
-    final innerWidth = boardSize.width - padding * 2;
-    final innerHeight = boardSize.height - padding * 2;
+    final resolved = _resolvedInsets;
+    final innerWidth = boardSize.width - resolved.horizontal;
+    final innerHeight = boardSize.height - resolved.vertical;
     if (innerWidth <= 0 || innerHeight <= 0) return Rect.zero;
 
     final scale = math.min(
@@ -45,8 +51,8 @@ class SketchGuideLayout {
     final height = viewport.height * scale;
 
     return Rect.fromLTWH(
-      padding + (innerWidth - width) / 2,
-      padding + (innerHeight - height) / 2,
+      resolved.left + (innerWidth - width) / 2,
+      resolved.top + (innerHeight - height) / 2,
       width,
       height,
     );

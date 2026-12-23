@@ -7,10 +7,12 @@ class SketchHeader extends StatelessWidget {
     super.key,
     required this.score,
     required this.onBack,
+    this.singleLine = false,
   });
 
   final int score;
   final VoidCallback onBack;
+  final bool singleLine;
 
   @override
   Widget build(BuildContext context) {
@@ -40,10 +42,10 @@ class SketchHeader extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 14),
-        const Expanded(
+        Expanded(
           child: Text(
-            'Sketch\nChallenge',
-            style: TextStyle(
+            singleLine ? 'Sketch Challenge' : 'Sketch\nChallenge',
+            style: const TextStyle(
               fontSize: 22,
               fontWeight: FontWeight.w900,
               color: Color(0xFF3730A3),

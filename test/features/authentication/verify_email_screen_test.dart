@@ -1,15 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:curator/core/constants/app_routes.dart';
-import 'package:curator/features/authentication/controllers/auth_controller.dart';
-import 'package:curator/features/authentication/models/auth_session.dart';
-import 'package:curator/features/authentication/models/auth_tab.dart';
-import 'package:curator/features/authentication/models/auth_user.dart';
-import 'package:curator/features/authentication/models/register_result.dart';
-import 'package:curator/features/authentication/repositories/auth_repository.dart';
-import 'package:curator/features/authentication/screens/auth_screen.dart';
-import 'package:curator/features/authentication/screens/verify_email_screen.dart';
+import 'package:sketchoo/core/constants/app_routes.dart';
+import 'package:sketchoo/features/authentication/controllers/auth_controller.dart';
+import 'package:sketchoo/features/authentication/models/auth_session.dart';
+import 'package:sketchoo/features/authentication/models/auth_tab.dart';
+import 'package:sketchoo/features/authentication/models/auth_user.dart';
+import 'package:sketchoo/features/authentication/models/register_result.dart';
+import 'package:sketchoo/features/authentication/repositories/auth_repository.dart';
+import 'package:sketchoo/features/authentication/screens/auth_screen.dart';
+import 'package:sketchoo/features/authentication/screens/verify_email_screen.dart';
 
 class _FakeAuthRepository implements AuthRepository {
   _FakeAuthRepository({this.requiresEmailConfirmation = true});

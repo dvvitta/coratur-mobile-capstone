@@ -16,11 +16,12 @@ Future<void> main() async {
   final envUrl = dotenv.env['API_BASE_URL']?.trim();
   final apiBaseUrl = (envUrl != null && envUrl.isNotEmpty)
       ? envUrl
-      : 'https://sketchoo-backend.vercel.app/api/v1';
-  final dependencies = AppDependencies.development(
+      : 'https://api.strkom.id/api/v1';
+  final dependencies = AppDependencies.production(
     apiBaseUrl: apiBaseUrl,
     googleWebClientId: dotenv.env['GOOGLE_WEB_CLIENT_ID'],
   );
+  await dependencies.sessionStore.restore();
 
   runApp(SketchooApp(dependencies: dependencies));
 }

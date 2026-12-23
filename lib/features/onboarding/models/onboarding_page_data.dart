@@ -16,6 +16,11 @@ class OnboardingPageData {
 abstract final class OnboardingPages {
   static const pages = [
     OnboardingPageData(
+      illustrationPath: 'assets/karakter/gajah_onboard.png',
+      title: 'Halo, Teman Kecil!',
+      body: 'Aku Sketchoo, gajah pintar yang\nsiap menemanimu belajarmu!',
+    ),
+    OnboardingPageData(
       illustrationPath: AssetPaths.onboardIllustration1,
       title: 'Yuk, Mulai dengan\nmenggambar!',
       body: 'Tunjukkan kreatifitasmu dan bagaimana gambar kecilmu bisa berubah menjadi cerita seru penuh warna dan makna',
@@ -23,7 +28,7 @@ abstract final class OnboardingPages {
     OnboardingPageData(
       illustrationPath: AssetPaths.onboardIllustration2,
       title: 'Jelajahi dunia\npenuh pengetahuan!',
-      body: 'ikuti berbagai aktivitas seru untuk melatih logika, bahasa dan daya imajinasimu',
+      body: 'Ikuti berbagai aktivitas seru untuk melatih logika, bahasa dan daya imajinasimu',
     ),
     OnboardingPageData(
       illustrationPath: AssetPaths.onboardIllustration3,

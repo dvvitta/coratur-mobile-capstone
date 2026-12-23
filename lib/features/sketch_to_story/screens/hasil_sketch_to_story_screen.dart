@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/constants/app_routes.dart';
 import '../../../core/constants/asset_paths.dart';
+import '../../../core/responsive/app_layout_mode.dart';
 import '../controllers/hasil_sketch_to_story_controller.dart';
 import '../models/cerita_model.dart';
 import '../widgets/sparkling_star.dart';
@@ -20,11 +21,13 @@ class HasilSketchToStoryScreen extends StatefulWidget {
   const HasilSketchToStoryScreen({
     super.key,
     required this.imageFile,
+    this.cerita,
     this.onLihatCerita,
     this.onKembaliKeBeranda,
   });
 
   final File imageFile;
+  final CeritaModel? cerita;
 
   /// Override navigasi "Lihat Cerita".
   /// Jika null, default navigate ke [AppRoutes.ceritaSketchToStory].
@@ -75,9 +78,7 @@ class _HasilSketchToStoryScreenState extends State<HasilSketchToStoryScreen>
     _slideAnim = Tween<Offset>(
       begin: const Offset(0, 0.08),
       end: Offset.zero,
-    ).animate(
-      CurvedAnimation(parent: _entryCtrl, curve: Curves.easeOutCubic),
-    );
+    ).animate(CurvedAnimation(parent: _entryCtrl, curve: Curves.easeOutCubic));
 
     const starDurations = [
       Duration(milliseconds: 1500),
@@ -88,8 +89,11 @@ class _HasilSketchToStoryScreenState extends State<HasilSketchToStoryScreen>
       Duration(milliseconds: 1600),
     ];
     _starCtrls = starDurations
-        .map((d) => AnimationController(vsync: this, duration: d)
-          ..repeat(reverse: true))
+        .map(
+          (d) =>
+              AnimationController(vsync: this, duration: d)
+                ..repeat(reverse: true),
+        )
         .toList();
 
     _entryCtrl.forward();
@@ -105,7 +109,7 @@ class _HasilSketchToStoryScreenState extends State<HasilSketchToStoryScreen>
     }
     Navigator.of(context).pushNamed(
       AppRoutes.ceritaSketchToStory,
-      arguments: CeritaModel.mock(imageFile: widget.imageFile),
+      arguments: widget.cerita ?? CeritaModel.mock(imageFile: widget.imageFile),
     );
   }
 
@@ -120,10 +124,8 @@ class _HasilSketchToStoryScreenState extends State<HasilSketchToStoryScreen>
       widget.onKembaliKeBeranda!();
       return;
     }
-    Navigator.of(context).pushNamedAndRemoveUntil(
-      AppRoutes.home,
-      (route) => false,
-    );
+    Navigator.of(context)
+        .pushNamedAndRemoveUntil(AppRoutes.home, (route) => false);
   }
 
   void _showSnackbar(String message) {
@@ -133,8 +135,7 @@ class _HasilSketchToStoryScreenState extends State<HasilSketchToStoryScreen>
         content: Text(message),
         backgroundColor: const Color(0xFF7C4DFF),
         behavior: SnackBarBehavior.floating,
-        shape:
-            RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
     );
   }
@@ -168,10 +169,8 @@ class _HasilSketchToStoryScreenState extends State<HasilSketchToStoryScreen>
             position: _slideAnim,
             child: ListenableBuilder(
               listenable: _controller,
-              builder: (context, _) => _Body(
-                controller: _controller,
-                starCtrls: _starCtrls,
-              ),
+              builder: (context, _) =>
+                  _Body(controller: _controller, starCtrls: _starCtrls),
             ),
           ),
         ),
@@ -185,16 +184,36 @@ class _HasilSketchToStoryScreenState extends State<HasilSketchToStoryScreen>
 // ─────────────────────────────────────────────────────────────────────────────
 
 class _Body extends StatelessWidget {
-  const _Body({
-    required this.controller,
-    required this.starCtrls,
-  });
+  const _Body({required this.controller, required this.starCtrls});
 
   final HasilSketchToStoryController controller;
   final List<AnimationController> starCtrls;
 
   @override
   Widget build(BuildContext context) {
+    final landscape = resolveAppLayoutMode(MediaQuery.sizeOf(context))
+        .isLandscape;
+    if (landscape) {
+      return Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(28, 20, 28, 28),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 520),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _GajahSection(starCtrls: starCtrls),
+                const SizedBox(height: 20),
+                const _HeadlineSection(),
+                const SizedBox(height: 32),
+                _ActionButtons(controller: controller),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 36),
       child: Column(
@@ -223,11 +242,23 @@ class _GajahSection extends StatelessWidget {
 
   // Konfigurasi posisi & tampilan setiap bintang dekoratif
   static const _starConfigs = [
-    _StarConfig(top: 8,    left: 20,  size: 26, color: Color(0xFFFFD700)),
-    _StarConfig(top: 40,   left: 5,   size: 18, color: Color(0xFFFFD700)),
-    _StarConfig(top: 15,   right: 18, size: 22, color: Color(0xFFFFD700)),
-    _StarConfig(top: 50,   right: 5,  size: 14, color: Color(0xFF7C4DFF), diamond: true),
-    _StarConfig(bottom: 30, left: 25, size: 12, color: Color(0xFF7C4DFF), diamond: true),
+    _StarConfig(top: 8, left: 20, size: 26, color: Color(0xFFFFD700)),
+    _StarConfig(top: 40, left: 5, size: 18, color: Color(0xFFFFD700)),
+    _StarConfig(top: 15, right: 18, size: 22, color: Color(0xFFFFD700)),
+    _StarConfig(
+      top: 50,
+      right: 5,
+      size: 14,
+      color: Color(0xFF7C4DFF),
+      diamond: true,
+    ),
+    _StarConfig(
+      bottom: 30,
+      left: 25,
+      size: 12,
+      color: Color(0xFF7C4DFF),
+      diamond: true,
+    ),
     _StarConfig(bottom: 10, right: 30, size: 16, color: Color(0xFFFFD700)),
   ];
 
@@ -423,11 +454,7 @@ class _CircleActionButton extends StatelessWidget {
                       color: filled ? Colors.white : _purple,
                     ),
                   )
-                : Icon(
-                    icon,
-                    size: 26,
-                    color: filled ? Colors.white : _purple,
-                  ),
+                : Icon(icon, size: 26, color: filled ? Colors.white : _purple),
           ),
         ),
         const SizedBox(height: 10),

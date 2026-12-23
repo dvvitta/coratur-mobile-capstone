@@ -1,73 +1,61 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/constants/asset_paths.dart';
-import '../../../core/widgets/glass_surface.dart';
 
 class HomeAdventureCard extends StatelessWidget {
-  const HomeAdventureCard({super.key});
+  const HomeAdventureCard({
+    super.key,
+    this.aspectRatio = 1116 / 348,
+    this.compact = false,
+  });
+
+  /// Rasio banner. Layout HP landscape memakai rasio lebih lebar agar banner
+  /// tidak menghabiskan tinggi layar yang pendek.
+  final double aspectRatio;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
-    return GlassSurface(
-      radius: 30,
-      blur: 24,
-      borderColor: const Color(0xE6FFFFFF),
-      gradient: const LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [Color(0xFFEDE3FF), Color(0xFFE2ECFF), Color(0xFFE8F5F6)],
-      ),
-      shadows: const [
-        BoxShadow(
-          color: Color(0x127042F5),
-          blurRadius: 24,
-          offset: Offset(0, 8),
-        ),
-      ],
-      padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
-      child: Row(
-        children: [
-          Image.asset(
-            AssetPaths.palette,
-            width: 92,
-            height: 92,
-            fit: BoxFit.contain,
-            errorBuilder: (_, _, _) => const Icon(
-              Icons.palette_outlined,
-              color: Color(0xFF7042F5),
-              size: 48,
-            ),
+    final radius = BorderRadius.circular(compact ? 20 : 30);
+
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: radius,
+        border: Border.all(color: const Color(0xF2FFFFFF), width: 1.5),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x527042F5),
+            blurRadius: 20,
+            spreadRadius: 2,
+            offset: Offset(0, 10),
           ),
-          const SizedBox(width: 12),
-          const Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  'Petualangan Hari ini',
-                  style: TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w800,
-                    color: Color(0xFF19162F),
-                    letterSpacing: -0.3,
-                  ),
-                ),
-                SizedBox(height: 5),
-                Text(
-                  'Kamu sudah menyelesaikan\n3 permainan hari ini',
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w500,
-                    color: Color(0xFF77758A),
-                    height: 1.4,
-                  ),
-                ),
-              ],
-            ),
+          BoxShadow(
+            color: Color(0x40FFFFFF),
+            blurRadius: 5,
+            spreadRadius: -1,
+            offset: Offset(0, -2),
           ),
-          const SizedBox(width: 8),
         ],
+      ),
+      child: ClipRRect(
+        borderRadius: radius,
+        child: AspectRatio(
+          aspectRatio: aspectRatio,
+          child: Image.asset(
+            AssetPaths.homeAdventureBanner,
+            width: double.infinity,
+            fit: BoxFit.cover,
+            errorBuilder: (_, _, _) => DecoratedBox(
+              decoration: const BoxDecoration(color: Color(0xFFEDE3FF)),
+              child: const Center(
+                child: Icon(
+                  Icons.image_not_supported_outlined,
+                  color: Color(0xFF7042F5),
+                ),
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }

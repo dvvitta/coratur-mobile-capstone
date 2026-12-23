@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../../core/constants/asset_paths.dart';
@@ -17,10 +19,12 @@ class LeaderboardPodium extends StatelessWidget {
     super.key,
     required this.entries,
     this.layout = PodiumLayout.standard,
+    this.maxWidth,
   });
 
   final List<LeaderboardEntry> entries;
   final PodiumLayout layout;
+  final double? maxWidth;
 
   @override
   Widget build(BuildContext context) {
@@ -28,16 +32,19 @@ class LeaderboardPodium extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 8),
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final podiumWidth = constraints.maxWidth;
+          final podiumWidth = maxWidth != null
+              ? math.min(constraints.maxWidth, maxWidth!)
+              : constraints.maxWidth;
           final podiumSize = Size(
             podiumWidth,
             layout.heightForWidth(podiumWidth),
           );
           final slots = _resolveSlots(podiumSize, podiumWidth);
 
-          return SizedBox.fromSize(
-            size: podiumSize,
-            child: Stack(
+          return Center(
+            child: SizedBox.fromSize(
+              size: podiumSize,
+              child: Stack(
               clipBehavior: Clip.none,
               children: [
                 // ── Foto profil di belakang ring ────────────────────────────
@@ -62,6 +69,7 @@ class LeaderboardPodium extends StatelessWidget {
                   ),
               ],
             ),
+          ),
           );
         },
       ),

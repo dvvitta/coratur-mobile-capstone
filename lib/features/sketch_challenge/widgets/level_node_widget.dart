@@ -11,6 +11,7 @@ class LevelNodeWidget extends StatelessWidget {
     required this.screenWidth,
     required this.contentHeight,
     required this.onTap,
+    this.scale = 1.0,
   });
 
   final LevelItem level;
@@ -18,6 +19,10 @@ class LevelNodeWidget extends StatelessWidget {
   final double screenWidth;
   final double contentHeight;
   final VoidCallback onTap;
+
+  /// Ukuran visual node. Portrait memakai 1.0; landscape memakai nilai lebih
+  /// besar agar lingkaran level tidak terlihat kecil di layar lebar.
+  final double scale;
 
   @override
   Widget build(BuildContext context) {
@@ -31,33 +36,37 @@ class LevelNodeWidget extends StatelessWidget {
     switch (level.status) {
       case LevelStatus.completed:
         nodeCircle = Container(
-          width: 68,
-          height: 68,
+          width: 68 * scale,
+          height: 68 * scale,
           decoration: BoxDecoration(
             color: const Color(0xFF4EDE94),
             shape: BoxShape.circle,
-            boxShadow: const [
+            boxShadow: [
               BoxShadow(
-                color: Color(0x33000000),
-                blurRadius: 10,
-                offset: Offset(0, 5),
+                color: const Color(0x33000000),
+                blurRadius: 10 * scale,
+                offset: Offset(0, 5 * scale),
               ),
             ],
             border: isSelected
-                ? Border.all(color: const Color(0xFF7546F8), width: 3.5)
+                ? Border.all(color: const Color(0xFF7546F8), width: 3.5 * scale)
                 : null,
           ),
-          child: const Icon(Icons.check_rounded, color: Colors.white, size: 38),
+          child: Icon(
+            Icons.check_rounded,
+            color: Colors.white,
+            size: 38 * scale,
+          ),
         );
         final starCount = level.highStars.clamp(1, 3);
         starsUnderneath = List.generate(
           starCount,
           (_) => Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 1),
+            padding: EdgeInsets.symmetric(horizontal: 1 * scale),
             child: Image.asset(
               AssetPaths.star,
-              width: 24,
-              height: 24,
+              width: 24 * scale,
+              height: 24 * scale,
               fit: BoxFit.contain,
             ),
           ),
@@ -68,33 +77,25 @@ class LevelNodeWidget extends StatelessWidget {
         nodeCircle = Stack(
           alignment: Alignment.center,
           children: [
+            _BreathingHalo(size: 86 * scale, scale: scale),
             Container(
-              width: 86,
-              height: 86,
+              width: 68 * scale,
+              height: 68 * scale,
               decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: const Color(0x337546F8),
-                border: Border.all(color: const Color(0x557546F8), width: 2.5),
-              ),
-            ),
-            Container(
-              width: 68,
-              height: 68,
-              decoration: const BoxDecoration(
-                color: Color(0xFF7546F8),
+                color: const Color(0xFF7546F8),
                 shape: BoxShape.circle,
                 boxShadow: [
                   BoxShadow(
-                    color: Color(0x447546F8),
-                    blurRadius: 12,
-                    offset: Offset(0, 5),
+                    color: const Color(0x447546F8),
+                    blurRadius: 12 * scale,
+                    offset: Offset(0, 5 * scale),
                   ),
                 ],
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.edit_rounded,
                 color: Colors.white,
-                size: 30,
+                size: 30 * scale,
               ),
             ),
           ],
@@ -103,23 +104,23 @@ class LevelNodeWidget extends StatelessWidget {
 
       case LevelStatus.locked:
         nodeCircle = Container(
-          width: 64,
-          height: 64,
-          decoration: const BoxDecoration(
-            color: Color(0xFFDDD2FB),
+          width: 64 * scale,
+          height: 64 * scale,
+          decoration: BoxDecoration(
+            color: const Color(0xFFDDD2FB),
             shape: BoxShape.circle,
             boxShadow: [
               BoxShadow(
-                color: Color(0x1F000000),
-                blurRadius: 8,
-                offset: Offset(0, 4),
+                color: const Color(0x1F000000),
+                blurRadius: 8 * scale,
+                offset: Offset(0, 4 * scale),
               ),
             ],
           ),
-          child: const Icon(
+          child: Icon(
             Icons.lock_rounded,
-            color: Color(0xFF7546F8),
-            size: 26,
+            color: const Color(0xFF7546F8),
+            size: 26 * scale,
           ),
         );
         labelText = '';
@@ -127,8 +128,8 @@ class LevelNodeWidget extends StatelessWidget {
     }
 
     return Positioned(
-      left: cx - 43,
-      top: cy - 43,
+      left: cx - 43 * scale,
+      top: cy - 43 * scale,
       child: GestureDetector(
         key: Key('level_node_${level.levelNumber}'),
         behavior: HitTestBehavior.opaque,
@@ -137,42 +138,46 @@ class LevelNodeWidget extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.center,
           mainAxisSize: MainAxisSize.min,
           children: [
-            SizedBox(width: 86, height: 86, child: Center(child: nodeCircle)),
+            SizedBox(
+              width: 86 * scale,
+              height: 86 * scale,
+              child: Center(child: nodeCircle),
+            ),
             if (labelText.isNotEmpty) ...[
-              const SizedBox(width: 8),
+              SizedBox(width: 8 * scale),
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 5,
+                    padding: EdgeInsets.symmetric(
+                      horizontal: 14 * scale,
+                      vertical: 5 * scale,
                     ),
                     decoration: BoxDecoration(
                       color: Colors.white,
-                      borderRadius: BorderRadius.circular(14),
-                      boxShadow: const [
+                      borderRadius: BorderRadius.circular(14 * scale),
+                      boxShadow: [
                         BoxShadow(
-                          color: Color(0x14000000),
-                          blurRadius: 6,
-                          offset: Offset(0, 3),
+                          color: const Color(0x14000000),
+                          blurRadius: 6 * scale,
+                          offset: Offset(0, 3 * scale),
                         ),
                       ],
                     ),
                     child: Text(
                       labelText,
-                      style: const TextStyle(
-                        fontSize: 14,
+                      style: TextStyle(
+                        fontSize: 14 * scale,
                         fontWeight: FontWeight.w900,
-                        color: Color(0xFF3730A3),
+                        color: const Color(0xFF3730A3),
                       ),
                     ),
                   ),
                   if (starsUnderneath.isNotEmpty) ...[
-                    const SizedBox(height: 3),
+                    SizedBox(height: 3 * scale),
                     Padding(
-                      padding: const EdgeInsets.only(left: 4),
+                      padding: EdgeInsets.only(left: 4 * scale),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: starsUnderneath,
@@ -185,6 +190,71 @@ class LevelNodeWidget extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Cincin di sekitar level aktif yang berdenyut pelan seperti napas.
+///
+/// Cincin membesar dan memudar bergantian supaya level yang sedang bisa
+/// digambar terasa "hidup" tanpa menggeser posisi node.
+class _BreathingHalo extends StatefulWidget {
+  const _BreathingHalo({required this.size, required this.scale});
+
+  final double size;
+  final double scale;
+
+  @override
+  State<_BreathingHalo> createState() => _BreathingHaloState();
+}
+
+class _BreathingHaloState extends State<_BreathingHalo>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1200),
+    )..repeat(reverse: true);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ring = Container(
+      width: widget.size,
+      height: widget.size,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: const Color(0x337546F8),
+        border: Border.all(
+          color: const Color(0x557546F8),
+          width: 2.5 * widget.scale,
+        ),
+      ),
+    );
+
+    // Hormati pengaturan "kurangi gerakan" di perangkat.
+    if (MediaQuery.disableAnimationsOf(context)) return ring;
+
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, child) {
+        final t = Curves.easeInOut.transform(_controller.value);
+        return Transform.scale(
+          scale: 1.0 + 0.14 * t,
+          child: Opacity(opacity: 0.95 - 0.55 * t, child: child),
+        );
+      },
+      child: ring,
     );
   }
 }

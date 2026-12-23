@@ -11,19 +11,23 @@ class SketchToStoryOptionCard extends StatelessWidget {
     required this.option,
     required this.isSelected,
     required this.onTap,
+    this.compact = false,
   });
 
   final SketchToStoryOption option;
   final bool isSelected;
   final VoidCallback onTap;
 
+  /// Versi ringkas untuk layar HP landscape yang tingginya terbatas.
+  final bool compact;
+
   // ── Warna ──────────────────────────────────────────────────────────────────
-  static const _bgNormal   = Color(0xFFF0EEFF);
+  static const _bgNormal = Color(0xFFF0EEFF);
   static const _bgSelected = Color(0xFFE3D9FF);
-  static const _borderNormal   = Color(0xFFDDD5FF);
+  static const _borderNormal = Color(0xFFDDD5FF);
   static const _borderSelected = Color(0xFF7C4DFF);
-  static const _titleColor  = Color(0xFF5B3FD9);
-  static const _descColor   = Color(0xFF7A7A9A);
+  static const _titleColor = Color(0xFF5B3FD9);
+  static const _descColor = Color(0xFF7A7A9A);
 
   @override
   Widget build(BuildContext context) {
@@ -53,24 +57,27 @@ class SketchToStoryOptionCard extends StatelessWidget {
           onTap: onTap,
           borderRadius: BorderRadius.circular(20),
           child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 14),
+            padding: EdgeInsets.symmetric(
+              vertical: compact ? 12 : 20,
+              horizontal: 14,
+            ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 // Icon
                 SizedBox(
-                  width: 64,
-                  height: 64,
+                  width: compact ? 46 : 64,
+                  height: compact ? 46 : 64,
                   child: Image.asset(option.imagePath, fit: BoxFit.contain),
                 ),
-                const SizedBox(height: 12),
+                SizedBox(height: compact ? 8 : 12),
 
                 // Judul
                 Text(
                   option.title,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    fontSize: 14,
+                  style: TextStyle(
+                    fontSize: compact ? 13 : 14,
                     fontWeight: FontWeight.w800,
                     color: _titleColor,
                     height: 1.3,
@@ -82,8 +89,8 @@ class SketchToStoryOptionCard extends StatelessWidget {
                 Text(
                   option.description,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    fontSize: 12,
+                  style: TextStyle(
+                    fontSize: compact ? 11 : 12,
                     color: _descColor,
                     height: 1.3,
                   ),

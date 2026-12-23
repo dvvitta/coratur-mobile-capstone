@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../models/sketch_challenge_models.dart';
+import 'sketch_canvas_painter.dart';
 
 class ResultDrawingCard extends StatelessWidget {
   const ResultDrawingCard({
@@ -50,37 +51,7 @@ class ResultPainter extends CustomPainter {
     canvas.translate(dx, dy);
     canvas.scale(scale);
 
-    for (final line in lines) {
-      if (line.points.isEmpty) continue;
-      final paint = Paint()
-        ..color = line.brush == SketchBrush.neon
-            ? line.color.withValues(alpha: 0.72)
-            : line.color
-        ..strokeCap = StrokeCap.round
-        ..strokeJoin = StrokeJoin.round
-        ..strokeWidth = line.strokeWidth
-        ..style = PaintingStyle.stroke;
-      if (line.brush == SketchBrush.neon) {
-        paint.maskFilter = const MaskFilter.blur(BlurStyle.normal, 3);
-      } else if (line.brush == SketchBrush.chalk) {
-        paint.color = line.color.withValues(alpha: 0.55);
-      }
-
-      if (line.points.length == 1) {
-        canvas.drawCircle(
-          line.points.first,
-          line.strokeWidth / 2,
-          paint..style = PaintingStyle.fill,
-        );
-        continue;
-      }
-
-      final path = Path()..moveTo(line.points.first.dx, line.points.first.dy);
-      for (int i = 1; i < line.points.length; i++) {
-        path.lineTo(line.points[i].dx, line.points[i].dy);
-      }
-      canvas.drawPath(path, paint);
-    }
+    SketchCanvasPainter(lines: lines).paint(canvas, sourceSize);
   }
 
   @override

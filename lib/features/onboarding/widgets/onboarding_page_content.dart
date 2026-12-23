@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../models/onboarding_page_data.dart';
-import 'onboarding_colors.dart';
 
 class OnboardingPageContent extends StatelessWidget {
   const OnboardingPageContent({super.key, required this.page});
@@ -15,12 +14,13 @@ class OnboardingPageContent extends StatelessWidget {
       children: [
         IgnorePointer(
           child: Container(
-            width: 260,
-            height: 260,
+            width: 360,
+            height: 360,
             decoration: const BoxDecoration(
               shape: BoxShape.circle,
               gradient: RadialGradient(
-                colors: [OnboardingColors.glow, Color(0x00FFFFFF)],
+                colors: [Color(0xFFD8CAFF), Color(0x00FFFFFF)],
+                stops: [0.15, 1.0],
               ),
             ),
           ),

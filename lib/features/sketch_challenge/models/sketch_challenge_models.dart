@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-enum SketchBrush { pencil, marker, neon, chalk }
+enum SketchBrush { pencil, marker, neon, chalk, arrow, highlighter }
 
 class DrawnLine {
   const DrawnLine({

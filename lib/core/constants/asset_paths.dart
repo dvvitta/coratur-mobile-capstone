@@ -14,6 +14,12 @@ abstract final class AssetPaths {
   static const sketchChallenge = 'assets/images/sketch challenge.png';
   static const jelajahCilik = 'assets/images/jelajah cilik.png';
   static const jelajahPencil = 'assets/images/krayon jelajah.png';
+  static const jelajahKenaliHuruf = 'assets/images/jelajah_kenali_huruf.png';
+  static const jelajahHitungHewan = 'assets/images/jelajah_hitung_hewan.png';
+  static const jelajahStageBackground =
+      'assets/background/jelajah_stage_portrait.png';
+  static const jelajahStageLandscapeBackground =
+      'assets/background/jelajah_stage_landscape.png';
   static const sketchToStory = 'assets/images/sketch-to-story.png';
   static const creativeElephant =
       'assets/images/Creative Learning with a Friendly Elephant.png';
@@ -42,6 +48,24 @@ abstract final class AssetPaths {
   static const avatarRubah =
       'assets/avatar/Rubah Kawaii Mengintip di Awan Ungu.png';
   static const palette = 'assets/images/palette.png';
+  static const eraser = 'assets/images/eraser.png';
+
+  // Iconify SVG icons for Sketch to Story Canvas
+  static const iconArrowLeft = 'assets/images/icons/arrow_left.svg';
+  static const iconMagicBrush = 'assets/images/icons/magic_brush.svg';
+  static const iconUndo = 'assets/images/icons/undo.svg';
+  static const iconEraser = 'assets/images/icons/eraser.svg';
+  static const iconPalette = 'assets/images/icons/palette.svg';
+  static const iconBrushPen = 'assets/images/icons/brush_pen.svg';
+  static const iconBrushArrow = 'assets/images/icons/brush_arrow.svg';
+  static const iconBrushMarker = 'assets/images/icons/brush_marker.svg';
+  static const iconBrushHighlighter =
+      'assets/images/icons/brush_highlighter.svg';
+  static const iconBrushNeon = 'assets/images/icons/brush_neon.svg';
+  static const iconBrushChalk = 'assets/images/icons/brush_chalk.svg';
+  static const iconEyedropper = 'assets/images/icons/eyedropper.svg';
+  static const iconTrash = 'assets/images/icons/trash.svg';
+  static const homeAdventureBanner = 'assets/images/home_adventure_banner.png';
   static const missionApple = 'assets/images/apell.png';
   static const missionPalette = 'assets/images/palet misi.png';
   static const missionGames = 'assets/images/permainan.png';
@@ -55,7 +79,9 @@ abstract final class AssetPaths {
   static const tigerIdle = 'assets/karakter/tiger idle.png';
   static const badge = 'assets/logo/badge.png';
   static const star = 'assets/images/bintang.png';
-  static const levelBackground = 'assets/images/background level.png';
+  static const levelBackground = 'assets/background/sketch_level_portrait.png';
+  static const sketchLevelLandscapeBackground =
+      'assets/background/sketch_level_landscape.jpg';
   static const historyCrayon = 'assets/images/krayon history.png';
   static const historyCrayonMascot = 'assets/images/krayon ungu ceria.png';
   static const bebekBackground = 'assets/hitung_hewan/bebek.png';
@@ -82,4 +108,5 @@ abstract final class AssetPaths {
   static const gajahKacaPembesar =
       'assets/gif/Gajah Ungu Ceria dengan Kaca Pembesar.gif';
   static const gajahHasilSketch = 'assets/gif/hasil sketch story.gif';
+  static const gajahResult = 'assets/images/gajah result.png';
 }

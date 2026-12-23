@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'jelajah_stage_models.dart';
+
 /// Kategori konten pada halaman Jelajah Cilik.
 enum JelajahCategory {
   membaca(
@@ -54,6 +56,7 @@ class JelajahItem {
     required this.levelLabel,
     this.imageAssetPath,
     this.routeName,
+    this.featureKind,
   });
 
   final String id;
@@ -65,6 +68,9 @@ class JelajahItem {
   /// Rute tujuan saat kartu diketuk. Jika null, kartu menampilkan
   /// snackbar "segera hadir".
   final String? routeName;
+
+  /// Jenis fitur untuk membuka peta stage level.
+  final JelajahFeatureKind? featureKind;
 
   /// Thumbnail menyusul dari desainer. Selama null, kartu memakai
   /// placeholder bergradien sesuai kategori.

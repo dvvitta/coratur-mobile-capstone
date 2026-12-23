@@ -15,28 +15,43 @@ const _primaryPurple = Color(0xFF6D3FE0);
 const _mutedPurple = Color(0xFF7C7096);
 const _softLavender = Color(0xFFF1ECFF);
 
+/// Langkah popup ganti foto profil.
+enum ChangeProfilePhotoStep { options, crop, avatar }
+
 /// Menampilkan popup Ganti Foto Profil.
 ///
 /// - Layar < 600px: bottom sheet dari bawah.
-/// - Layar >= 600px: modal di tengah layar.
+/// - Layar >= 600px: modal di tengah layar, lebih lebar di landscape.
 Future<ProfilePhoto?> showChangeProfilePhotoSheet(
   BuildContext context, {
   required ProfilePhotoService service,
   String? currentAssetPath,
+  ChangeProfilePhotoStep initialStep = ChangeProfilePhotoStep.options,
 }) {
-  final width = MediaQuery.sizeOf(context).width;
+  final size = MediaQuery.sizeOf(context);
+  final width = size.width;
   if (width >= Breakpoints.compact) {
+    final isShort = size.height < 520;
     return showDialog<ProfilePhoto>(
       context: context,
+      useRootNavigator: false,
       barrierColor: Colors.black.withValues(alpha: 0.42),
       builder: (_) => Dialog(
         backgroundColor: Colors.transparent,
-        insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+        insetPadding: EdgeInsets.symmetric(
+          horizontal: 24,
+          vertical: isShort ? 12 : 24,
+        ),
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 640),
+          // Di layar landscape/tablet popup diberi ruang lebih lebar supaya
+          // kartu opsi dan grid avatar tidak terasa sempit.
+          constraints: BoxConstraints(
+            maxWidth: width >= Breakpoints.expanded ? 760 : 600,
+          ),
           child: ChangeProfilePhotoSheet(
             service: service,
             asDialog: true,
+            initialStep: initialStep,
             currentAssetPath: currentAssetPath,
           ),
         ),
@@ -46,29 +61,33 @@ Future<ProfilePhoto?> showChangeProfilePhotoSheet(
 
   return showModalBottomSheet<ProfilePhoto>(
     context: context,
+    useRootNavigator: false,
     isScrollControlled: true,
     useSafeArea: true,
     backgroundColor: Colors.transparent,
     barrierColor: Colors.black.withValues(alpha: 0.42),
     builder: (_) => ChangeProfilePhotoSheet(
       service: service,
+      initialStep: initialStep,
       currentAssetPath: currentAssetPath,
     ),
   );
 }
-
-enum _SheetStep { options, crop, avatar }
 
 class ChangeProfilePhotoSheet extends StatefulWidget {
   const ChangeProfilePhotoSheet({
     super.key,
     required this.service,
     this.asDialog = false,
+    this.initialStep = ChangeProfilePhotoStep.options,
     this.currentAssetPath,
   });
 
   final ProfilePhotoService service;
   final bool asDialog;
+
+  /// Langkah awal popup. Dipakai preview dan test; default ke daftar opsi.
+  final ChangeProfilePhotoStep initialStep;
 
   /// Avatar yang sedang dipakai, untuk menentukan state "belum ada perubahan".
   final String? currentAssetPath;
@@ -81,7 +100,7 @@ class ChangeProfilePhotoSheet extends StatefulWidget {
 class _ChangeProfilePhotoSheetState extends State<ChangeProfilePhotoSheet> {
   final GlobalKey<CirclePhotoCropperState> _cropperKey = GlobalKey();
 
-  _SheetStep _step = _SheetStep.options;
+  late ChangeProfilePhotoStep _step;
   Uint8List? _pickedBytes;
   String? _selectedAvatar;
   String? _avatarBaseline;
@@ -90,6 +109,7 @@ class _ChangeProfilePhotoSheetState extends State<ChangeProfilePhotoSheet> {
   @override
   void initState() {
     super.initState();
+    _step = widget.initialStep;
     final current = widget.currentAssetPath;
     final isKnownAvatar =
         current != null &&
@@ -116,7 +136,7 @@ class _ChangeProfilePhotoSheetState extends State<ChangeProfilePhotoSheet> {
       if (!mounted || bytes == null) return;
       setState(() {
         _pickedBytes = bytes;
-        _step = _SheetStep.crop;
+        _step = ChangeProfilePhotoStep.crop;
       });
     } on AppFailure catch (failure) {
       _showError(failure.message);
@@ -126,12 +146,12 @@ class _ChangeProfilePhotoSheetState extends State<ChangeProfilePhotoSheet> {
   }
 
   void _openAvatarPicker() {
-    setState(() => _step = _SheetStep.avatar);
+    setState(() => _step = ChangeProfilePhotoStep.avatar);
   }
 
   void _backToOptions() {
     setState(() {
-      _step = _SheetStep.options;
+      _step = ChangeProfilePhotoStep.options;
       _pickedBytes = null;
     });
   }
@@ -191,9 +211,12 @@ class _ChangeProfilePhotoSheetState extends State<ChangeProfilePhotoSheet> {
   @override
   Widget build(BuildContext context) {
     final screenHeight = MediaQuery.sizeOf(context).height;
-    final maxHeight = screenHeight * (widget.asDialog ? 0.86 : 0.94);
+    final compact = widget.asDialog && screenHeight < 520;
+    final maxHeight =
+        screenHeight * (compact ? 0.92 : (widget.asDialog ? 0.86 : 0.94));
 
     return Container(
+      key: const Key('change_photo_sheet_root'),
       constraints: BoxConstraints(maxHeight: maxHeight),
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
@@ -203,7 +226,7 @@ class _ChangeProfilePhotoSheetState extends State<ChangeProfilePhotoSheet> {
           colors: [Colors.white, Color(0xFFF8F4FF)],
         ),
         borderRadius: widget.asDialog
-            ? BorderRadius.circular(36)
+            ? BorderRadius.circular(compact ? 24 : 36)
             : const BorderRadius.vertical(top: Radius.circular(36)),
         boxShadow: const [
           BoxShadow(
@@ -216,14 +239,19 @@ class _ChangeProfilePhotoSheetState extends State<ChangeProfilePhotoSheet> {
       child: SafeArea(
         top: false,
         child: SingleChildScrollView(
-          padding: EdgeInsets.fromLTRB(20, widget.asDialog ? 24 : 10, 20, 24),
+          padding: EdgeInsets.fromLTRB(
+            compact ? 18 : 20,
+            compact ? 14 : (widget.asDialog ? 24 : 10),
+            compact ? 18 : 20,
+            compact ? 14 : 24,
+          ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               if (!widget.asDialog) const _DragHandle(),
               if (!widget.asDialog) const SizedBox(height: 6),
-              _buildHeader(),
-              const SizedBox(height: 20),
+              _buildHeader(compact: compact),
+              SizedBox(height: compact ? 12 : 20),
               AnimatedSwitcher(
                 duration: const Duration(milliseconds: 240),
                 switchInCurve: Curves.easeOutCubic,
@@ -239,9 +267,13 @@ class _ChangeProfilePhotoSheetState extends State<ChangeProfilePhotoSheet> {
                   ),
                 ),
                 child: switch (_step) {
-                  _SheetStep.options => _buildOptions(),
-                  _SheetStep.crop => _buildCropStep(),
-                  _SheetStep.avatar => _buildAvatarStep(),
+                  ChangeProfilePhotoStep.options => _buildOptions(
+                    compact: compact,
+                  ),
+                  ChangeProfilePhotoStep.crop => _buildCropStep(),
+                  ChangeProfilePhotoStep.avatar => _buildAvatarStep(
+                    compact: compact,
+                  ),
                 },
               ),
             ],
@@ -251,19 +283,20 @@ class _ChangeProfilePhotoSheetState extends State<ChangeProfilePhotoSheet> {
     );
   }
 
-  Widget _buildHeader() {
-    final isOptions = _step == _SheetStep.options;
+  Widget _buildHeader({bool compact = false}) {
+    final isOptions = _step == ChangeProfilePhotoStep.options;
     final title = switch (_step) {
-      _SheetStep.options => 'Ganti Foto Profil',
-      _SheetStep.crop => 'Atur Foto Profil',
-      _SheetStep.avatar => 'Pilih Avatar',
+      ChangeProfilePhotoStep.options => 'Ganti Foto Profil',
+      ChangeProfilePhotoStep.crop => 'Atur Foto Profil',
+      ChangeProfilePhotoStep.avatar => 'Pilih Avatar',
     };
     final subtitle = switch (_step) {
-      _SheetStep.options => 'Yuk, pilih foto terbaik untuk profilmu!',
-      _SheetStep.crop => null,
-      _SheetStep.avatar => 'Pilih karakter favoritmu!',
+      ChangeProfilePhotoStep.options =>
+        'Yuk, pilih foto terbaik untuk profilmu!',
+      ChangeProfilePhotoStep.crop => null,
+      ChangeProfilePhotoStep.avatar => 'Pilih karakter favoritmu!',
     };
-    final showStars = _step == _SheetStep.avatar;
+    final showStars = _step == ChangeProfilePhotoStep.avatar;
 
     return Column(
       children: [
@@ -287,8 +320,8 @@ class _ChangeProfilePhotoSheetState extends State<ChangeProfilePhotoSheet> {
               child: Text(
                 title,
                 textAlign: TextAlign.center,
-                style: const TextStyle(
-                  fontSize: 25,
+                style: TextStyle(
+                  fontSize: compact ? 19 : 25,
                   fontWeight: FontWeight.w900,
                   color: _deepPurple,
                   letterSpacing: -0.6,
@@ -304,7 +337,7 @@ class _ChangeProfilePhotoSheetState extends State<ChangeProfilePhotoSheet> {
           ],
         ),
         if (subtitle != null) ...[
-          const SizedBox(height: 8),
+          SizedBox(height: compact ? 4 : 8),
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
@@ -320,8 +353,8 @@ class _ChangeProfilePhotoSheetState extends State<ChangeProfilePhotoSheet> {
                 child: Text(
                   subtitle,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    fontSize: 14.5,
+                  style: TextStyle(
+                    fontSize: compact ? 12.5 : 14.5,
                     fontWeight: FontWeight.w600,
                     color: _mutedPurple,
                     height: 1.35,
@@ -343,7 +376,7 @@ class _ChangeProfilePhotoSheetState extends State<ChangeProfilePhotoSheet> {
     );
   }
 
-  Widget _buildOptions() {
+  Widget _buildOptions({bool compact = false}) {
     return Column(
       key: const ValueKey('change_photo_options'),
       children: [
@@ -351,8 +384,9 @@ class _ChangeProfilePhotoSheetState extends State<ChangeProfilePhotoSheet> {
           onCamera: _pickFromCamera,
           onGallery: _pickFromGallery,
           onAvatar: _openAvatarPicker,
+          compact: compact,
         ),
-        const SizedBox(height: 22),
+        SizedBox(height: compact ? 14 : 22),
         _SheetButton(
           key: const Key('change_photo_cancel_button'),
           label: 'Batal',
@@ -420,10 +454,10 @@ class _ChangeProfilePhotoSheetState extends State<ChangeProfilePhotoSheet> {
     );
   }
 
-  Widget _buildAvatarStep() {
+  Widget _buildAvatarStep({bool compact = false}) {
     final screenWidth = MediaQuery.sizeOf(context).width;
     final screenHeight = MediaQuery.sizeOf(context).height;
-    final columns = _avatarColumns(screenWidth);
+    final columns = compact ? 5 : _avatarColumns(screenWidth);
 
     return Column(
       key: const ValueKey('change_photo_avatar'),
@@ -435,7 +469,7 @@ class _ChangeProfilePhotoSheetState extends State<ChangeProfilePhotoSheet> {
                 (constraints.maxWidth - gap * (columns - 1)) / columns;
             final rows = (ProfileAvatarOption.builtIn.length / columns).ceil();
             final naturalHeight = rows * tileSize + (rows - 1) * gap;
-            final maxHeight = screenHeight * 0.44;
+            final maxHeight = screenHeight * (compact ? 0.48 : 0.44);
             final scrollable = naturalHeight > maxHeight;
 
             return SizedBox(
@@ -469,7 +503,7 @@ class _ChangeProfilePhotoSheetState extends State<ChangeProfilePhotoSheet> {
             );
           },
         ),
-        const SizedBox(height: 20),
+        SizedBox(height: compact ? 12 : 20),
         Row(
           children: [
             Expanded(
@@ -510,11 +544,13 @@ class _OptionCards extends StatelessWidget {
     required this.onCamera,
     required this.onGallery,
     required this.onAvatar,
+    this.compact = false,
   });
 
   final VoidCallback onCamera;
   final VoidCallback onGallery;
   final VoidCallback onAvatar;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -531,6 +567,7 @@ class _OptionCards extends StatelessWidget {
             title: 'Ambil Foto',
             description: 'Gunakan kamera perangkat',
             background: const Color(0xFFE9FBF2),
+            compact: compact,
             onTap: onCamera,
           ),
           _PhotoOptionCard(
@@ -539,6 +576,7 @@ class _OptionCards extends StatelessWidget {
             title: 'Pilih dari Galeri',
             description: 'Pilih foto yang tersimpan',
             background: const Color(0xFFEFE9FF),
+            compact: compact,
             onTap: onGallery,
           ),
           _PhotoOptionCard(
@@ -547,6 +585,7 @@ class _OptionCards extends StatelessWidget {
             title: 'Pilih Avatar',
             description: 'Gunakan avatar SKETCHOO',
             background: const Color(0xFFFFF5DD),
+            compact: compact,
             onTap: onAvatar,
           ),
         ];
@@ -588,6 +627,7 @@ class _PhotoOptionCard extends StatelessWidget {
     required this.description,
     required this.background,
     required this.onTap,
+    this.compact = false,
   });
 
   final String imagePath;
@@ -595,12 +635,14 @@ class _PhotoOptionCard extends StatelessWidget {
   final String description;
   final Color background;
   final VoidCallback onTap;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
+    final radius = compact ? 18.0 : 24.0;
     return Container(
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(radius),
         boxShadow: const [
           BoxShadow(
             color: Color(0x140F0A2E),
@@ -613,37 +655,39 @@ class _PhotoOptionCard extends StatelessWidget {
         color: background,
         clipBehavior: Clip.antiAlias,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(24),
+          borderRadius: BorderRadius.circular(radius),
           side: const BorderSide(color: Color(0xE6FFFFFF), width: 1.2),
         ),
         child: InkWell(
           onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(10, 14, 10, 16),
+            padding: compact
+                ? const EdgeInsets.fromLTRB(8, 10, 8, 10)
+                : const EdgeInsets.fromLTRB(10, 14, 10, 16),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 SizedBox(
-                  height: 72,
+                  height: compact ? 48 : 72,
                   child: Image.asset(imagePath, fit: BoxFit.contain),
                 ),
-                const SizedBox(height: 10),
+                SizedBox(height: compact ? 6 : 10),
                 Text(
                   title,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    fontSize: 14.5,
+                  style: TextStyle(
+                    fontSize: compact ? 13 : 14.5,
                     fontWeight: FontWeight.w800,
                     color: _deepPurple,
                     height: 1.2,
                   ),
                 ),
-                const SizedBox(height: 5),
+                SizedBox(height: compact ? 3 : 5),
                 Text(
                   description,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    fontSize: 11.5,
+                  style: TextStyle(
+                    fontSize: compact ? 10.5 : 11.5,
                     fontWeight: FontWeight.w600,
                     color: _mutedPurple,
                     height: 1.3,

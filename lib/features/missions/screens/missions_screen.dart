@@ -1,15 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../../../core/constants/breakpoints.dart';
+import '../../../core/responsive/app_layout_mode.dart';
 import '../../../core/errors/app_failure.dart';
+import '../layouts/missions_landscape_layout.dart';
+import '../layouts/missions_phone_landscape_layout.dart';
+import '../layouts/missions_portrait_layout.dart';
 import '../models/mission_item.dart';
+import '../models/missions_layout_data.dart';
 import '../repositories/mission_repository.dart';
-import '../widgets/mission_card.dart';
-import '../widgets/missions_header.dart';
-import '../widgets/missions_progress_card.dart';
-import '../widgets/missions_state_views.dart';
-import '../widgets/missions_surprise_banner.dart';
+import '../utils/mission_navigator.dart';
 
 class MissionsScreen extends StatefulWidget {
   const MissionsScreen({
@@ -24,20 +24,6 @@ class MissionsScreen extends StatefulWidget {
 }
 
 class _MissionsScreenState extends State<MissionsScreen> {
-  static const _bgColors = [
-    Color(0xFFFEF8E3),
-    Color(0xFFEDFBF1),
-    Color(0xFFEDF9FE),
-    Color(0xFFF7F3FF),
-  ];
-
-  static const _borderColors = [
-    Color(0xFFFDE8A5),
-    Color(0xFFC7F2D5),
-    Color(0xFFC5EDFB),
-    Color(0xFFE2D6FE),
-  ];
-
   var _loading = true;
   var _requestInFlight = false;
   AppFailure? _failure;
@@ -104,65 +90,44 @@ class _MissionsScreenState extends State<MissionsScreen> {
       child: Scaffold(
         backgroundColor: Colors.white,
         body: SafeArea(
-          child: Align(
-            alignment: Alignment.topCenter,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: Breakpoints.compact),
-              child: ScrollConfiguration(
-                behavior: const ScrollBehavior().copyWith(overscroll: false),
-                child: ListView(
-                  physics: const ClampingScrollPhysics(),
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
-                  children: [
-                    const SizedBox(height: 12),
-                    MissionsHeader(onBack: () => Navigator.of(context).pop()),
-                    const SizedBox(height: 16),
-                    if (_loading)
-                      const MissionsLoadingView()
-                    else if (_failure != null)
-                      MissionsErrorView(
-                        failure: _failure!,
-                        isSessionExpired: _sessionExpired,
-                        onRetry: _load,
-                      )
-                    else if (_missions.isEmpty)
-                      const MissionsEmptyView()
-                    else ...[
-                      MissionsProgressCard(
-                        completedCount: _completedCount,
-                        totalCount: _missions.length,
-                        earnedPoints: _earnedPoints,
-                      ),
-                      const SizedBox(height: 20),
-                      ..._missions.asMap().entries.map((entry) {
-                        final idx = entry.key;
-                        final mission = entry.value;
-                        return Padding(
-                          padding: const EdgeInsets.only(bottom: 14),
-                          child: MissionCard(
-                            key: Key('mission_item_${mission.id}'),
-                            mission: mission,
-                            backgroundColor: _bgColors[idx % _bgColors.length],
-                            borderColor:
-                                _borderColors[idx % _borderColors.length],
-                            onAction: () {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text('Mulai ${mission.title}'),
-                                ),
-                              );
-                            },
-                          ),
-                        );
-                      }),
-                      const SizedBox(height: 8),
-                      const MissionsSurpriseBanner(),
-                    ],
-                    const SizedBox(height: 24),
-                  ],
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final data = MissionsLayoutData(
+                loading: _loading,
+                failure: _failure,
+                sessionExpired: _sessionExpired,
+                missions: _missions,
+                completedCount: _completedCount,
+                totalCount: _missions.length,
+                earnedPoints: _earnedPoints,
+              );
+              final actions = MissionsLayoutActions(
+                onBack: () => Navigator.of(context).pop(),
+                onRetry: _load,
+                onOpenMission: (mission) => openMissionTask(
+                  context,
+                  mission,
+                  onReturned: _load,
                 ),
-              ),
-            ),
+              );
+
+              switch (resolveAppLayoutMode(constraints.biggest)) {
+                case AppLayoutMode.portrait:
+                  return MissionsPortraitLayout(data: data, actions: actions);
+                case AppLayoutMode.phoneLandscape:
+                  return MissionsPhoneLandscapeLayout(
+                    key: const Key('missions_phone_landscape_layout'),
+                    data: data,
+                    actions: actions,
+                  );
+                case AppLayoutMode.tabletLandscape:
+                  return MissionsLandscapeLayout(
+                    key: const Key('missions_tablet_landscape_layout'),
+                    data: data,
+                    actions: actions,
+                  );
+              }
+            },
           ),
         ),
       ),

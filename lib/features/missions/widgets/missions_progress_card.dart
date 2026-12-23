@@ -8,21 +8,25 @@ class MissionsProgressCard extends StatelessWidget {
     required this.completedCount,
     required this.totalCount,
     required this.earnedPoints,
+    this.compact = false,
   });
 
   final int completedCount;
   final int totalCount;
   final int earnedPoints;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
     final progress = totalCount > 0 ? completedCount / totalCount : 0.0;
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      padding: compact
+          ? const EdgeInsets.symmetric(horizontal: 12, vertical: 10)
+          : const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       decoration: BoxDecoration(
         color: const Color(0xFFF1EDFE),
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(compact ? 14 : 18),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -31,32 +35,32 @@ class MissionsProgressCard extends StatelessWidget {
             children: [
               Image.asset(
                 AssetPaths.star,
-                width: 26,
-                height: 26,
+                width: compact ? 20 : 26,
+                height: compact ? 20 : 26,
                 fit: BoxFit.contain,
               ),
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
                   '$completedCount dari $totalCount misi selesai',
-                  style: const TextStyle(
-                    fontSize: 14,
+                  style: TextStyle(
+                    fontSize: compact ? 12.5 : 14,
                     fontWeight: FontWeight.w700,
-                    color: Color(0xFF1E1B4B),
+                    color: const Color(0xFF1E1B4B),
                   ),
                 ),
               ),
               Text(
                 '+$earnedPoints',
-                style: const TextStyle(
-                  fontSize: 15,
+                style: TextStyle(
+                  fontSize: compact ? 13.5 : 15,
                   fontWeight: FontWeight.w800,
-                  color: Color(0xFF5B34EA),
+                  color: const Color(0xFF5B34EA),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 10),
+          SizedBox(height: compact ? 8 : 10),
           ClipRRect(
             borderRadius: BorderRadius.circular(6),
             child: LinearProgressIndicator(

@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:curator/features/sketch_challenge/models/sketch_challenge_models.dart';
-import 'package:curator/features/sketch_challenge/models/sketch_guide_layout.dart';
+import 'package:sketchoo/features/sketch_challenge/models/sketch_challenge_models.dart';
+import 'package:sketchoo/features/sketch_challenge/models/sketch_guide_layout.dart';
 
 void main() {
   test('guideRect mengikuti padding dan BoxFit.contain', () {
@@ -86,5 +86,19 @@ void main() {
     );
     expect(total, lessThanOrEqualTo(2500));
     expect(traces.first.points.length, lessThanOrEqualTo(400));
+  });
+
+  test('custom insets memberi ruang aman untuk toolbar atas dan slider kiri', () {
+    const layout = SketchGuideLayout(
+      boardSize: Size(460, 285),
+      insets: EdgeInsets.fromLTRB(46, 58, 18, 16),
+      viewport: Rect.fromLTWH(60, 175, 485, 350),
+    );
+    final rect = layout.guideRect;
+
+    expect(rect.top, greaterThanOrEqualTo(58));
+    expect(rect.left, greaterThanOrEqualTo(46));
+    expect(rect.right, lessThanOrEqualTo(460 - 18));
+    expect(rect.bottom, lessThanOrEqualTo(285 - 16));
   });
 }

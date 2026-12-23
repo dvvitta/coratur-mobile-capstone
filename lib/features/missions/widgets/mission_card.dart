@@ -10,12 +10,14 @@ class MissionCard extends StatelessWidget {
     this.backgroundColor,
     this.borderColor,
     this.onAction,
+    this.compact = false,
   });
 
   final MissionItem mission;
   final Color? backgroundColor;
   final Color? borderColor;
   final VoidCallback? onAction;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -26,10 +28,12 @@ class MissionCard extends StatelessWidget {
             : const Color(0xFFFEF8E3));
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      padding: compact
+          ? const EdgeInsets.symmetric(horizontal: 12, vertical: 10)
+          : const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       decoration: BoxDecoration(
         color: bg,
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(compact ? 16 : 22),
         border: borderColor != null
             ? Border.all(color: borderColor!, width: 1.2)
             : null,
@@ -38,7 +42,7 @@ class MissionCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           _buildLeadingIcon(),
-          const SizedBox(width: 14),
+          SizedBox(width: compact ? 10 : 14),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -46,22 +50,22 @@ class MissionCard extends StatelessWidget {
               children: [
                 Text(
                   mission.title,
-                  style: const TextStyle(
-                    fontSize: 15,
+                  style: TextStyle(
+                    fontSize: compact ? 13.5 : 15,
                     fontWeight: FontWeight.w800,
-                    color: Color(0xFF1E293B),
+                    color: const Color(0xFF1E293B),
                   ),
                 ),
-                const SizedBox(height: 3),
+                SizedBox(height: compact ? 2 : 3),
                 Text(
                   mission.category,
-                  style: const TextStyle(
-                    fontSize: 12,
+                  style: TextStyle(
+                    fontSize: compact ? 11 : 12,
                     fontWeight: FontWeight.w500,
-                    color: Color(0xFF64748B),
+                    color: const Color(0xFF64748B),
                   ),
                 ),
-                const SizedBox(height: 8),
+                SizedBox(height: compact ? 6 : 8),
                 Row(
                   children: [
                     Expanded(
@@ -93,7 +97,7 @@ class MissionCard extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(width: 12),
+          SizedBox(width: compact ? 10 : 12),
           _buildTrailing(),
         ],
       ),
@@ -101,23 +105,25 @@ class MissionCard extends StatelessWidget {
   }
 
   Widget _buildLeadingIcon() {
+    final size = compact ? 38.0 : 48.0;
+    final imgSize = compact ? 22.0 : 28.0;
     return Container(
-      width: 48,
-      height: 48,
+      width: size,
+      height: size,
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(compact ? 12 : 16),
       ),
       child: Center(
         child: Image.asset(
           mission.iconPath,
-          width: 28,
-          height: 28,
+          width: imgSize,
+          height: imgSize,
           fit: BoxFit.contain,
-          errorBuilder: (_, _, _) => const Icon(
+          errorBuilder: (_, _, _) => Icon(
             Icons.task_alt_rounded,
-            color: Color(0xFF6342E8),
-            size: 24,
+            color: const Color(0xFF6342E8),
+            size: compact ? 20 : 24,
           ),
         ),
       ),
@@ -126,14 +132,19 @@ class MissionCard extends StatelessWidget {
 
   Widget _buildTrailing() {
     if (mission.isCompleted) {
+      final checkSize = compact ? 30.0 : 36.0;
       return Container(
-        width: 36,
-        height: 36,
+        width: checkSize,
+        height: checkSize,
         decoration: const BoxDecoration(
           color: Color(0xFF22C55E),
           shape: BoxShape.circle,
         ),
-        child: const Icon(Icons.check_rounded, color: Colors.white, size: 22),
+        child: Icon(
+          Icons.check_rounded,
+          color: Colors.white,
+          size: compact ? 18 : 22,
+        ),
       );
     }
 
@@ -148,24 +159,24 @@ class MissionCard extends StatelessWidget {
           children: [
             Image.asset(
               AssetPaths.star,
-              width: 19,
-              height: 19,
+              width: compact ? 15 : 19,
+              height: compact ? 15 : 19,
               fit: BoxFit.contain,
             ),
             const SizedBox(width: 3),
             Text(
               '+${mission.reward}',
-              style: const TextStyle(
-                fontSize: 12,
+              style: TextStyle(
+                fontSize: compact ? 11 : 12,
                 fontWeight: FontWeight.w800,
-                color: Color(0xFF1E293B),
+                color: const Color(0xFF1E293B),
               ),
             ),
           ],
         ),
-        const SizedBox(height: 8),
+        SizedBox(height: compact ? 5 : 8),
         SizedBox(
-          height: 32,
+          height: compact ? 28 : 32,
           child: isOutlined
               ? OutlinedButton(
                   onPressed: onAction,
@@ -174,17 +185,19 @@ class MissionCard extends StatelessWidget {
                       color: Color(0xFF6342E8),
                       width: 1.5,
                     ),
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    padding: EdgeInsets.symmetric(
+                      horizontal: compact ? 12 : 16,
+                    ),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(16),
                     ),
                   ),
                   child: Text(
                     mission.actionLabel,
-                    style: const TextStyle(
-                      fontSize: 12,
+                    style: TextStyle(
+                      fontSize: compact ? 11.5 : 12,
                       fontWeight: FontWeight.w700,
-                      color: Color(0xFF6342E8),
+                      color: const Color(0xFF6342E8),
                     ),
                   ),
                 )
@@ -192,15 +205,17 @@ class MissionCard extends StatelessWidget {
                   onPressed: onAction,
                   style: FilledButton.styleFrom(
                     backgroundColor: const Color(0xFF6342E8),
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    padding: EdgeInsets.symmetric(
+                      horizontal: compact ? 12 : 16,
+                    ),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(16),
                     ),
                   ),
                   child: Text(
                     mission.actionLabel,
-                    style: const TextStyle(
-                      fontSize: 12,
+                    style: TextStyle(
+                      fontSize: compact ? 11.5 : 12,
                       fontWeight: FontWeight.w700,
                       color: Colors.white,
                     ),

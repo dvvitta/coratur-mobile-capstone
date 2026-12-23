@@ -12,10 +12,12 @@ class HistoryFilterTabs extends StatelessWidget {
     super.key,
     required this.currentFilter,
     required this.onFilterChanged,
+    this.compact = false,
   });
 
   final HistoryFilter currentFilter;
   final ValueChanged<HistoryFilter> onFilterChanged;
+  final bool compact;
 
   static const _items = [
     _FilterItem(HistoryFilter.semua, 'Semua', Icons.grid_view_rounded),
@@ -37,6 +39,7 @@ class HistoryFilterTabs extends StatelessWidget {
             child: _FilterPill(
               item: _items[i],
               isActive: currentFilter == _items[i].filter,
+              compact: compact,
               onTap: () => onFilterChanged(_items[i].filter),
             ),
           ),
@@ -62,11 +65,13 @@ class _FilterPill extends StatelessWidget {
     required this.item,
     required this.isActive,
     required this.onTap,
+    this.compact = false,
   });
 
   final _FilterItem item;
   final bool isActive;
   final VoidCallback onTap;
+  final bool compact;
 
   static const _activeColor = Color(0xFF6C42F5);
   static const _inactiveColor = Colors.white;
@@ -81,10 +86,10 @@ class _FilterPill extends StatelessWidget {
       onTap: onTap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
-        height: 42,
+        height: compact ? 34 : 42,
         decoration: BoxDecoration(
           color: isActive ? _activeColor : _inactiveColor,
-          borderRadius: BorderRadius.circular(21),
+          borderRadius: BorderRadius.circular(compact ? 17 : 21),
           border: isActive
               ? null
               : Border.all(color: const Color(0xFFE2E4F0), width: 1.2),
@@ -103,14 +108,14 @@ class _FilterPill extends StatelessWidget {
           children: [
             Icon(
               item.icon,
-              size: 16,
+              size: compact ? 14 : 16,
               color: isActive ? Colors.white : _inactiveIcon,
             ),
             const SizedBox(width: 6),
             Text(
               item.label,
               style: TextStyle(
-                fontSize: 13,
+                fontSize: compact ? 12 : 13,
                 fontWeight: FontWeight.w700,
                 color: isActive ? Colors.white : _inactiveText,
               ),

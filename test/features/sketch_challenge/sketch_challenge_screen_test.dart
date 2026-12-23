@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:curator/features/sketch_challenge/models/sketch_challenge_models.dart';
-import 'package:curator/features/sketch_challenge/repositories/sketch_challenge_complete_repository.dart';
-import 'package:curator/features/sketch_challenge/screens/sketch_challenge_result_screen.dart';
-import 'package:curator/features/sketch_challenge/screens/sketch_challenge_screen.dart';
-import 'package:curator/features/sketch_challenge/widgets/result_drawing_card.dart';
-import 'package:curator/features/sketch_challenge/widgets/sketch_drawing_board.dart';
+import 'package:sketchoo/features/sketch_challenge/models/sketch_challenge_models.dart';
+import 'package:sketchoo/features/sketch_challenge/repositories/sketch_challenge_complete_repository.dart';
+import 'package:sketchoo/features/sketch_challenge/screens/sketch_challenge_result_screen.dart';
+import 'package:sketchoo/features/sketch_challenge/screens/sketch_challenge_screen.dart';
+import 'package:sketchoo/features/sketch_challenge/widgets/instagram_color_bar.dart';
+import 'package:sketchoo/features/sketch_challenge/widgets/result_drawing_card.dart';
+import 'package:sketchoo/features/sketch_challenge/widgets/sketch_drawing_board.dart';
 
 class _FakeCompleteRepository implements SketchChallengeCompleteRepository {
   _FakeCompleteRepository(this.result);
@@ -79,7 +80,7 @@ void main() {
     tester.view.devicePixelRatio = 1;
 
     await tester.pumpWidget(harness());
-    await tester.tap(find.byKey(const ValueKey('sketch_color_3')));
+    await tester.tap(find.byKey(const ValueKey('ig_color_0_6')));
     await tester.tap(find.byKey(const ValueKey('sketch_brush_Spidol')));
     await tester.pump();
     await drawStroke(tester);
@@ -87,9 +88,95 @@ void main() {
     final board = tester.widget<SketchDrawingBoard>(
       find.byType(SketchDrawingBoard),
     );
-    expect(board.lines.single.color, const Color(0xFFEF4444));
+    expect(board.lines.single.color, InstagramColorBar.colorPages[0][6]);
     expect(board.lines.single.brush, SketchBrush.marker);
     expect(board.lines.single.strokeWidth, 10);
+
+    // Uji kuas Panah + slider ketebalan + spektrum warna bebas
+    await tester.tap(find.byKey(const ValueKey('sketch_brush_Panah')));
+    await tester.pump();
+
+    final slider = find.byKey(const Key('sketch_size_slider'));
+    final sliderRect = tester.getRect(slider);
+    await tester.dragFrom(
+      sliderRect.center,
+      Offset(0, -sliderRect.height * 0.35),
+    );
+    await tester.pump();
+
+    await tester.tap(find.byKey(const ValueKey('ig_color_page_dot_1')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('ig_color_1_2')));
+    await tester.pump();
+    await drawStroke(tester);
+
+    final updatedBoard = tester.widget<SketchDrawingBoard>(
+      find.byType(SketchDrawingBoard),
+    );
+    expect(updatedBoard.lines.length, 2);
+    expect(updatedBoard.lines.last.brush, SketchBrush.arrow);
+    expect(updatedBoard.lines.last.color, InstagramColorBar.colorPages[1][2]);
+    expect(updatedBoard.lines.last.strokeWidth, greaterThan(10));
+  });
+
+  testWidgets('menggambar di area atas kanvas tetap terdeteksi dan tampil', (
+    tester,
+  ) async {
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+    tester.view.physicalSize = const Size(412, 917);
+    tester.view.devicePixelRatio = 1;
+
+    await tester.pumpWidget(harness());
+    final boardFinder = find.byType(SketchDrawingBoard);
+    final rect = tester.getRect(boardFinder);
+
+    // Seret di area atas antara badge "Bebek" dan tombol undo/eraser.
+    await tester.dragFrom(
+      Offset(rect.center.dx - 20, rect.top + 22),
+      const Offset(40, 12),
+    );
+    await tester.pump();
+
+    final board = tester.widget<SketchDrawingBoard>(boardFinder);
+    expect(board.lines, hasLength(1));
+    expect(board.lines.single.points.first.dy, lessThan(40));
+  });
+
+  testWidgets('panduan gambar tidak menabrak tombol undo/eraser atau slider', (
+    tester,
+  ) async {
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+    tester.view.physicalSize = const Size(844, 390);
+    tester.view.devicePixelRatio = 1;
+
+    await tester.pumpWidget(harness());
+    await tester.pumpAndSettle();
+
+    final boardRect = tester.getRect(find.byType(SketchDrawingBoard));
+    final undoRect = tester.getRect(find.byKey(const Key('sketch_undo_button')));
+    final sliderRect = tester.getRect(
+      find.byKey(const Key('sketch_size_slider')),
+    );
+
+    // Cari ClipRect milik panduan di dalam SketchDrawingBoard
+    final guideLayoutRect = tester.getRect(
+      find
+          .descendant(
+            of: find.byType(SketchDrawingBoard),
+            matching: find.byType(ClipRect),
+          )
+          .first,
+    );
+
+    expect(guideLayoutRect.top, greaterThanOrEqualTo(undoRect.bottom));
+    expect(guideLayoutRect.left, greaterThanOrEqualTo(sliderRect.right));
+    expect(guideLayoutRect.bottom, lessThan(boardRect.bottom));
   });
 
   testWidgets(
@@ -135,6 +222,7 @@ void main() {
     await drawStroke(tester);
     await tester.tap(find.byKey(const Key('sketch_clear_button')));
     await tester.pump();
+    expect(find.byKey(const Key('sketch_clear_all_button')), findsOneWidget);
 
     await drawStroke(tester);
     await tester.pump();
@@ -142,6 +230,20 @@ void main() {
       find.byType(SketchDrawingBoard),
     );
     expect(board.lines, isEmpty);
+
+    // Undo mengembalikan coretan yang dihapus eraser, lalu Hapus Semua bersihkan kanvas
+    await tester.tap(find.byKey(const Key('sketch_undo_button')));
+    await tester.pump();
+    expect(
+      tester.widget<SketchDrawingBoard>(find.byType(SketchDrawingBoard)).lines,
+      isNotEmpty,
+    );
+    await tester.tap(find.byKey(const Key('sketch_clear_all_button')));
+    await tester.pump();
+    expect(
+      tester.widget<SketchDrawingBoard>(find.byType(SketchDrawingBoard)).lines,
+      isEmpty,
+    );
 
     await tester.tap(find.byKey(const Key('sketch_clear_button')));
     await tester.pump();

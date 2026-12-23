@@ -1,21 +1,30 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../../core/constants/asset_paths.dart';
 
 class JelajahHeader extends StatelessWidget {
-  const JelajahHeader({super.key, required this.onBack});
+  const JelajahHeader({super.key, required this.onBack, this.compact = false});
 
   final VoidCallback onBack;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
-    final pencilHeight = MediaQuery.sizeOf(context).width * 0.36;
+    final size = MediaQuery.sizeOf(context);
+    final isLandscape = size.width > size.height;
+    final pencilHeight = compact
+        ? 88.0
+        : math.min(size.width * 0.36, isLandscape ? 132.0 : 168.0);
 
     return Stack(
       clipBehavior: Clip.none,
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(20, 24, 20, 0),
+          padding: compact
+              ? const EdgeInsets.fromLTRB(16, 10, 16, 0)
+              : const EdgeInsets.fromLTRB(20, 24, 20, 0),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
@@ -30,8 +39,8 @@ class JelajahHeader extends StatelessWidget {
                       customBorder: const CircleBorder(),
                       onTap: onBack,
                       child: Container(
-                        width: 42,
-                        height: 42,
+                        width: compact ? 36 : 42,
+                        height: compact ? 36 : 42,
                         decoration: const BoxDecoration(
                           color: Color(0xFF6C42F5),
                           shape: BoxShape.circle,
@@ -43,37 +52,37 @@ class JelajahHeader extends StatelessWidget {
                             ),
                           ],
                         ),
-                        child: const Icon(
+                        child: Icon(
                           Icons.arrow_back_rounded,
-                          size: 22,
+                          size: compact ? 20 : 22,
                           color: Colors.white,
                         ),
                       ),
                     ),
                   ),
-                  const SizedBox(width: 12),
-                  const Text(
+                  SizedBox(width: compact ? 10 : 12),
+                  Text(
                     'Jelajah Cilik',
                     style: TextStyle(
-                      fontSize: 23,
+                      fontSize: compact ? 19 : 23,
                       fontWeight: FontWeight.w900,
-                      color: Color(0xFF4632AB),
+                      color: const Color(0xFF4632AB),
                       letterSpacing: -0.5,
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 12),
-              const Padding(
-                padding: EdgeInsets.only(right: 96),
+              SizedBox(height: compact ? 6 : 12),
+              Padding(
+                padding: EdgeInsets.only(right: compact ? 84 : 96),
                 child: Text(
                   'Yuk, jelajahi dunia baru lewat membaca, '
                   'berhitung, dan banyak lagi!',
                   style: TextStyle(
-                    fontSize: 11.5,
+                    fontSize: compact ? 11 : 11.5,
                     fontWeight: FontWeight.w600,
-                    color: Color(0xFF564F85),
-                    height: 1.5,
+                    color: const Color(0xFF564F85),
+                    height: compact ? 1.35 : 1.5,
                   ),
                 ),
               ),
@@ -81,8 +90,8 @@ class JelajahHeader extends StatelessWidget {
           ),
         ),
         Positioned(
-          top: -10,
-          right: -16,
+          top: compact ? -4 : -10,
+          right: compact ? -8 : -16,
           child: IgnorePointer(
             child: Image.asset(
               AssetPaths.jelajahPencil,

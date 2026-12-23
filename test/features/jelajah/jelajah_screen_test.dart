@@ -1,15 +1,17 @@
-import 'package:curator/core/constants/app_routes.dart';
-import 'package:curator/features/jelajah/models/jelajah_models.dart';
-import 'package:curator/features/jelajah/screens/hitung_hewan_screen.dart';
-import 'package:curator/features/jelajah/screens/jelajah_screen.dart';
+import 'package:sketchoo/features/jelajah/models/jelajah_models.dart';
+import 'package:sketchoo/features/jelajah/screens/hitung_hewan_screen.dart';
+import 'package:sketchoo/features/jelajah/screens/jelajah_screen.dart';
+import 'package:sketchoo/features/jelajah/screens/jelajah_stage_level_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
-  Widget wrap(Widget child) => MaterialApp(
-    home: child,
-    routes: {AppRoutes.hitungHewan: (_) => const HitungHewanScreen()},
-  );
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+  });
+
+  Widget wrap(Widget child) => MaterialApp(home: child);
 
   void setPhoneSize(WidgetTester tester) {
     tester.view.physicalSize = const Size(412, 915);
@@ -42,9 +44,10 @@ void main() {
     expect(find.byKey(const Key('jelajah_chip_berhitung')), findsOneWidget);
     expect(find.byKey(const Key('jelajah_chip_menggambar')), findsOneWidget);
 
-    expect(find.byKey(const Key('jelajah_card_hutan')), findsOneWidget);
-    expect(find.text('Petualangan di Hutan'), findsWidgets);
-    expect(find.text('Level 1 • Mudah'), findsWidgets);
+    expect(find.byKey(const Key('jelajah_card_kenali-huruf')), findsOneWidget);
+    expect(find.byKey(const Key('jelajah_card_hitung-hewan')), findsOneWidget);
+    expect(find.text('Kenali Huruf'), findsOneWidget);
+    expect(find.text('Hitung Hewan'), findsOneWidget);
   });
 
   testWidgets('filter kategori menyaring kartu', (tester) async {
@@ -55,13 +58,13 @@ void main() {
     await tester.tap(find.byKey(const Key('jelajah_chip_berhitung')));
     await tester.pumpAndSettle();
 
-    expect(find.byKey(const Key('jelajah_card_hitung-buah')), findsOneWidget);
-    expect(find.byKey(const Key('jelajah_card_hutan')), findsNothing);
+    expect(find.byKey(const Key('jelajah_card_hitung-hewan')), findsOneWidget);
+    expect(find.byKey(const Key('jelajah_card_kenali-huruf')), findsNothing);
 
     await tester.tap(find.byKey(const Key('jelajah_chip_semua')));
     await tester.pumpAndSettle();
 
-    expect(find.byKey(const Key('jelajah_card_hutan')), findsOneWidget);
+    expect(find.byKey(const Key('jelajah_card_kenali-huruf')), findsOneWidget);
   });
 
   testWidgets('kartu memakai thumbnail kustom saat aset tersedia', (
@@ -108,7 +111,7 @@ void main() {
     expect(after.dx, lessThan(before.dx));
   });
 
-  testWidgets('kartu Hitung Hewan membuka halaman permainan', (tester) async {
+  testWidgets('kartu Hitung Hewan membuka peta stage lalu permainan', (tester) async {
     setPhoneSize(tester);
     await tester.pumpWidget(
       wrap(const JelajahScreen(initialCategory: JelajahCategory.berhitung)),
@@ -118,19 +121,45 @@ void main() {
     await tester.tap(find.byKey(const Key('jelajah_card_hitung-hewan')));
     await tester.pumpAndSettle();
 
+    expect(find.byType(JelajahStageLevelScreen), findsOneWidget);
+    expect(find.text('Bebek di Kolam'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('jelajah_stage_start_button')));
+    await tester.pumpAndSettle();
+
     expect(find.byType(HitungHewanScreen), findsOneWidget);
     expect(find.textContaining('Yuk, hitung ada berapa'), findsOneWidget);
   });
 
-  testWidgets('mengetuk kartu menampilkan snackbar', (tester) async {
-    setPhoneSize(tester);
+  testWidgets('HP landscape menampilkan grid compact tanpa tabrakan', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(844, 390);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+
     await tester.pumpWidget(wrap(const JelajahScreen()));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byKey(const Key('jelajah_card_hutan')));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
+    final pencilRect = tester.getRect(
+      find.byKey(const Key('jelajah_pencil_asset')),
+    );
+    final ttsRect = tester.getRect(
+      find.byKey(const Key('jelajah_tts_debug_button')),
+    );
+    expect(pencilRect.height, lessThan(110));
+    expect(ttsRect.top, greaterThanOrEqualTo(pencilRect.bottom - 12));
 
-    expect(find.text('Petualangan di Hutan segera hadir!'), findsOneWidget);
+    final card1 = tester.getRect(
+      find.byKey(const Key('jelajah_card_kenali-huruf')),
+    );
+    final card2 = tester.getRect(
+      find.byKey(const Key('jelajah_card_hitung-hewan')),
+    );
+    expect(card2.left, greaterThan(card1.right));
+    expect(tester.takeException(), isNull);
   });
 }

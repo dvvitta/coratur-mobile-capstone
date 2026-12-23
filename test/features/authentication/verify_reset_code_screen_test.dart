@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:curator/core/constants/app_routes.dart';
-import 'package:curator/core/widgets/structure_placeholder_page.dart';
-import 'package:curator/features/authentication/screens/verify_reset_code_screen.dart';
+import 'package:sketchoo/core/constants/app_routes.dart';
+import 'package:sketchoo/core/widgets/structure_placeholder_page.dart';
+import 'package:sketchoo/features/authentication/screens/verify_reset_code_screen.dart';
 
 void main() {
   Widget harness({String email = 'psyy@gmail.com'}) {

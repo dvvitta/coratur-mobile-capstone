@@ -9,11 +9,18 @@ import '../../../core/constants/asset_paths.dart';
 /// Mascot gajah ungu memegang piala tampil besar di tengah, dan bagian
 /// bawahnya ditutup awan putih lembut seperti referensi desain SKETCHOO.
 class LeaderboardHeader extends StatelessWidget {
-  const LeaderboardHeader({super.key});
+  const LeaderboardHeader({super.key, this.compact = false});
+
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
-    return const Column(children: [_HeaderTitle(), _MascotHero()]);
+    return Column(
+      children: [
+        _HeaderTitle(compact: compact),
+        _MascotHero(compact: compact),
+      ],
+    );
   }
 }
 
@@ -22,20 +29,22 @@ class LeaderboardHeader extends StatelessWidget {
 // ─────────────────────────────────────────────────────────────────────────────
 
 class _HeaderTitle extends StatelessWidget {
-  const _HeaderTitle();
+  const _HeaderTitle({this.compact = false});
+
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
-    return const Padding(
-      padding: EdgeInsets.fromLTRB(20, 14, 20, 0),
+    return Padding(
+      padding: EdgeInsets.fromLTRB(20, compact ? 8 : 14, 20, 0),
       child: Text(
         'Leaderboard',
         textAlign: TextAlign.center,
         style: TextStyle(
           fontFamily: 'Poppins',
-          fontSize: 22,
+          fontSize: compact ? 18 : 22,
           fontWeight: FontWeight.w800,
-          color: Color(0xFF1E1547),
+          color: const Color(0xFF1E1547),
           height: 1.2,
         ),
       ),
@@ -48,33 +57,34 @@ class _HeaderTitle extends StatelessWidget {
 // ─────────────────────────────────────────────────────────────────────────────
 
 class _MascotHero extends StatelessWidget {
-  const _MascotHero();
+  const _MascotHero({this.compact = false});
 
-  /// Tinggi area hero. Aset gajah 1536 × 1024 tampil dengan lebar 246.
-  static const double _height = 176;
-  static const double _mascotWidth = 246;
-  static const double _cloudHeight = 42;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
+    final height = compact ? 108.0 : 176.0;
+    final mascotWidth = compact ? 152.0 : 246.0;
+    final cloudHeight = compact ? 28.0 : 42.0;
+
     return SizedBox(
-      height: _height,
+      height: height,
       child: Stack(
         alignment: Alignment.center,
         children: [
           Image.asset(
             AssetPaths.gajahLead,
-            width: _mascotWidth,
+            width: mascotWidth,
             fit: BoxFit.contain,
           ),
           // Awan putih di depan kaki maskot: menutup tepi bawah aset
           // sekaligus menyatu dengan latar konten di bawahnya.
-          const Positioned(
+          Positioned(
             left: 0,
             right: 0,
             bottom: 0,
-            height: _cloudHeight,
-            child: IgnorePointer(
+            height: cloudHeight,
+            child: const IgnorePointer(
               child: CustomPaint(painter: _CloudBankPainter()),
             ),
           ),

@@ -11,6 +11,8 @@ class MissionItem {
     required this.status,
     required this.iconPath,
     this.actionLabel = 'Mulai',
+    this.activityType = 'mixed',
+    this.description = '',
   });
 
   final String id;
@@ -22,6 +24,8 @@ class MissionItem {
   final MissionStatus status;
   final String iconPath;
   final String actionLabel;
+  final String activityType;
+  final String description;
 
   bool get isCompleted =>
       status == MissionStatus.completed || currentProgress >= totalProgress;

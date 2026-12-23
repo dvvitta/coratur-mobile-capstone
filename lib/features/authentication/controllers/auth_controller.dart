@@ -7,12 +7,20 @@ import '../repositories/auth_repository.dart';
 import '../repositories/google_auth_repository.dart';
 
 class AuthController {
-  AuthController({required this.repository, this.onUserAuthenticated});
+  AuthController({
+    required this.repository,
+    this.onUserAuthenticated,
+    this.onSessionAuthenticated,
+  });
 
   final AuthRepository repository;
 
   /// Dipanggil setelah login/daftar berhasil, membawa token akses bila ada.
   final void Function(AuthUser user, String? accessToken)? onUserAuthenticated;
+
+  /// Callback sesi lengkap termasuk refresh token jika tersedia.
+  final void Function(AuthUser user, String? accessToken, String? refreshToken)?
+  onSessionAuthenticated;
 
   String? validateName(String value) {
     if (value.trim().isEmpty) {
@@ -79,6 +87,11 @@ class AuthController {
           rememberMe: rememberMe,
         );
         onUserAuthenticated?.call(session.user, session.accessToken);
+        onSessionAuthenticated?.call(
+          session.user,
+          session.accessToken,
+          session.refreshToken,
+        );
         return const AuthSubmitOutcome();
       }
 
@@ -103,6 +116,11 @@ class AuthController {
       final user = result.user;
       if (user != null) {
         onUserAuthenticated?.call(user, result.accessToken);
+        onSessionAuthenticated?.call(
+          user,
+          result.accessToken,
+          result.refreshToken,
+        );
       }
       return const AuthSubmitOutcome();
     } on AppFailure {
@@ -126,6 +144,11 @@ class AuthController {
       final session = await (repository as GoogleAuthRepository)
           .loginWithGoogle(idToken: idToken);
       onUserAuthenticated?.call(session.user, session.accessToken);
+      onSessionAuthenticated?.call(
+        session.user,
+        session.accessToken,
+        session.refreshToken,
+      );
     } on AppFailure {
       rethrow;
     } on Object {

@@ -17,6 +17,7 @@ final class ImagePickSuccess extends ImagePickResult {
 /// User menolak izin.
 final class ImagePickPermissionDenied extends ImagePickResult {
   const ImagePickPermissionDenied({this.isPermanent = false});
+
   /// true = user pilih "Jangan tanya lagi" → arahkan ke Settings
   final bool isPermanent;
 }
@@ -41,8 +42,7 @@ final class ImagePickError extends ImagePickResult {
 /// Hanya untuk Android — iOS dikonfigurasi terpisah saat dibutuhkan.
 /// Dibuat sebagai class konkret (bukan abstract) agar mudah di-mock di test.
 class ImagePickerService {
-  ImagePickerService({ImagePicker? picker})
-      : _picker = picker ?? ImagePicker();
+  ImagePickerService({ImagePicker? picker}) : _picker = picker ?? ImagePicker();
 
   final ImagePicker _picker;
 
@@ -87,18 +87,32 @@ class ImagePickerService {
   }
 
   Future<_PermissionState> _requestPermission(Permission permission) async {
-    final status = await permission.request();
-    return _toState(status);
+    if (!(Platform.isAndroid || Platform.isIOS)) {
+      return _PermissionState.granted;
+    }
+    try {
+      final status = await permission.request();
+      return _toState(status);
+    } catch (_) {
+      return _PermissionState.denied;
+    }
   }
 
   Future<_PermissionState> _requestGalleryPermission() async {
-    // Android 13+ (SDK 33) gunakan photos permission
-    final photos = await Permission.photos.request();
-    if (photos.isGranted) return _PermissionState.granted;
+    if (!(Platform.isAndroid || Platform.isIOS)) {
+      return _PermissionState.granted;
+    }
+    try {
+      // Android 13+ (SDK 33) gunakan photos permission
+      final photos = await Permission.photos.request();
+      if (photos.isGranted) return _PermissionState.granted;
 
-    // Fallback untuk Android < 13
-    final storage = await Permission.storage.request();
-    return _toState(storage);
+      // Fallback untuk Android < 13
+      final storage = await Permission.storage.request();
+      return _toState(storage);
+    } catch (_) {
+      return _PermissionState.denied;
+    }
   }
 
   _PermissionState _toState(PermissionStatus status) {

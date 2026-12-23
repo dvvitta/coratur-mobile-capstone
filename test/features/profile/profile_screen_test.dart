@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:curator/core/constants/app_routes.dart';
-import 'package:curator/features/profile/screens/profile_screen.dart';
+import 'package:sketchoo/core/constants/app_routes.dart';
+import 'package:sketchoo/features/profile/screens/profile_screen.dart';
 
 void main() {
   testWidgets(
@@ -195,4 +195,80 @@ void main() {
       expect(find.text('Guru: Bu Depitt'), findsOneWidget);
     },
   );
+
+  testWidgets('tablet memakai layout landscape dua kolom', (tester) async {
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+    tester.view.physicalSize = const Size(1024, 768);
+    tester.view.devicePixelRatio = 1;
+
+    await tester.pumpWidget(const MaterialApp(home: ProfileScreen()));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('profile_landscape_layout')), findsOneWidget);
+    expect(find.byKey(const Key('profile_portrait_layout')), findsNothing);
+
+    // Pengaturan ada di kolom kanan, bukan di bawah kartu statistik.
+    final pengaturan = tester.getRect(find.text('Pengaturan'));
+    final arka = tester.getRect(find.text('Arka'));
+    expect(pengaturan.left, greaterThan(arka.left + 200));
+
+    // Kartu info dan statistik tetap tampil di kolom kiri.
+    expect(find.byKey(const Key('profile_stat_drawings')), findsOneWidget);
+    expect(find.byKey(const Key('profile_logout_button')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('ponsel landscape memakai layout landscape', (tester) async {
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+    tester.view.devicePixelRatio = 1;
+
+    for (final size in [const Size(915, 412), const Size(800, 360)]) {
+      tester.view.physicalSize = size;
+
+      await tester.pumpWidget(const MaterialApp(home: ProfileScreen()));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const Key('profile_landscape_layout')),
+        findsOneWidget,
+        reason: '$size',
+      );
+      expect(
+        find.byKey(const Key('profile_portrait_layout')),
+        findsNothing,
+        reason: '$size',
+      );
+      expect(tester.takeException(), isNull, reason: '$size');
+    }
+  });
+
+  testWidgets('popup kode kelas tampil sebagai dialog di tablet', (
+    tester,
+  ) async {
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+    tester.view.physicalSize = const Size(1024, 768);
+    tester.view.devicePixelRatio = 1;
+
+    await tester.pumpWidget(const MaterialApp(home: ProfileScreen()));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Kode Ruang Kelas'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Masukkan Kode Kelas'), findsOneWidget);
+    final sheet = tester.getRect(find.byKey(const Key('classroom_sheet_root')));
+    // Dialog dibuat ramping di tengah layar, bukan bottom sheet selebar tablet.
+    expect(sheet.width, lessThanOrEqualTo(520));
+    expect(sheet.left, greaterThan(200));
+    expect(tester.takeException(), isNull);
+  });
 }

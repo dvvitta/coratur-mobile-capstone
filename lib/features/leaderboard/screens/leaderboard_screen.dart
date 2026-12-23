@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../../core/responsive/app_layout_mode.dart';
 import '../../../core/widgets/curator_bottom_nav.dart';
 import '../controllers/leaderboard_controller.dart';
 import '../models/leaderboard_entry.dart';
@@ -123,6 +124,17 @@ class _ContentView extends StatelessWidget {
   Widget build(BuildContext context) {
     final podium = controller.podiumEntries;
     final list = controller.listEntries;
+    final layoutMode = resolveAppLayoutMode(MediaQuery.sizeOf(context));
+    final isPhoneLandscape = layoutMode == AppLayoutMode.phoneLandscape;
+    final isTabletLandscape = layoutMode == AppLayoutMode.tabletLandscape;
+
+    if (isPhoneLandscape || isTabletLandscape) {
+      return _buildLandscape(
+        podium: podium,
+        list: list,
+        compact: isPhoneLandscape,
+      );
+    }
 
     return CustomScrollView(
       physics: const BouncingScrollPhysics(),
@@ -163,6 +175,57 @@ class _ContentView extends StatelessWidget {
       ],
     );
   }
+
+  Widget _buildLandscape({
+    required List<LeaderboardEntry> podium,
+    required List<LeaderboardEntry> list,
+    required bool compact,
+  }) {
+    final horizontalPadding = compact ? 16.0 : 28.0;
+    final podiumMaxWidth = compact ? 340.0 : 440.0;
+
+    return SingleChildScrollView(
+      physics: const ClampingScrollPhysics(),
+      padding: EdgeInsets.fromLTRB(
+        horizontalPadding,
+        0,
+        horizontalPadding,
+        compact ? 92 : 108,
+      ),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 760),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              LeaderboardHeader(compact: compact),
+              _SectionTitle(compact: compact),
+              Padding(
+                padding: EdgeInsets.symmetric(vertical: compact ? 10 : 14),
+                child: LeaderboardTabBar(
+                  activeTab: controller.activeTab,
+                  onTabChanged: controller.switchTab,
+                ),
+              ),
+              if (podium.length == 3)
+                Padding(
+                  padding: EdgeInsets.only(
+                    top: compact ? 2 : 4,
+                    bottom: compact ? 12 : 16,
+                  ),
+                  child: LeaderboardPodium(
+                    entries: podium,
+                    maxWidth: podiumMaxWidth,
+                  ),
+                ),
+              _LeaderboardCard(entries: list, compact: compact),
+              const LeaderboardMotivationCard(),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -170,12 +233,14 @@ class _ContentView extends StatelessWidget {
 // ─────────────────────────────────────────────────────────────────────────────
 
 class _SectionTitle extends StatelessWidget {
-  const _SectionTitle();
+  const _SectionTitle({this.compact = false});
+
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
-    return const Padding(
-      padding: EdgeInsets.fromLTRB(20, 16, 20, 0),
+    return Padding(
+      padding: EdgeInsets.fromLTRB(20, compact ? 8 : 16, 20, 0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
@@ -184,20 +249,20 @@ class _SectionTitle extends StatelessWidget {
             textAlign: TextAlign.center,
             style: TextStyle(
               fontFamily: 'Poppins',
-              fontSize: 20,
+              fontSize: compact ? 16.5 : 20,
               fontWeight: FontWeight.w800,
-              color: Color(0xFF1E1547),
+              color: const Color(0xFF1E1547),
             ),
           ),
-          SizedBox(height: 4),
+          SizedBox(height: compact ? 2 : 4),
           Text(
             'Lihat siapa yang paling hebat di kelas kita!',
             textAlign: TextAlign.center,
             style: TextStyle(
               fontFamily: 'Poppins',
-              fontSize: 13.5,
+              fontSize: compact ? 11.5 : 13.5,
               fontWeight: FontWeight.w500,
-              color: Color(0xFF756A8F),
+              color: const Color(0xFF756A8F),
             ),
           ),
         ],
@@ -211,14 +276,17 @@ class _SectionTitle extends StatelessWidget {
 // ─────────────────────────────────────────────────────────────────────────────
 
 class _LeaderboardCard extends StatelessWidget {
-  const _LeaderboardCard({required this.entries});
+  const _LeaderboardCard({required this.entries, this.compact = false});
 
   final List<LeaderboardEntry> entries;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 16),
+      margin: compact
+          ? EdgeInsets.zero
+          : const EdgeInsets.symmetric(horizontal: 16),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
       decoration: BoxDecoration(
         color: Colors.white,

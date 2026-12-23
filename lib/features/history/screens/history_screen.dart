@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../../../core/constants/app_routes.dart';
 import '../../../core/constants/asset_paths.dart';
+import '../../../core/responsive/app_layout_mode.dart';
 import '../../../features/home/widgets/home_background.dart';
 import '../models/history_artwork_model.dart';
 import '../repositories/history_repository.dart';
@@ -90,7 +91,9 @@ class _HistoryScreenState extends State<HistoryScreen> {
     _currentFilter = widget.initialFilter;
     _allArtworks =
         widget.initialArtworks ??
-        (widget.userName == 'Arka' ? HistoryScreen.mockArtworks : const []);
+        (widget.userName == 'Arka' && widget.repository == null
+            ? HistoryScreen.mockArtworks
+            : const []);
     if (widget.repository != null && widget.initialArtworks == null) {
       _loadHistory();
     }
@@ -156,53 +159,144 @@ class _HistoryScreenState extends State<HistoryScreen> {
         body: HomeBackground(
           child: SafeArea(
             bottom: false,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                // ── Header ─────────────────────────────────────────────
-                const _HistoryHeader(),
-                const SizedBox(height: 12),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final layoutMode = resolveAppLayoutMode(constraints.biggest);
+                final isPhoneLandscape =
+                    layoutMode == AppLayoutMode.phoneLandscape;
+                final isTabletLandscape =
+                    layoutMode == AppLayoutMode.tabletLandscape;
+                final horizontalPadding = isTabletLandscape ? 28.0 : 20.0;
 
-                // ── Achievement card ───────────────────────────────────
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
-                  child: HistoryGreetingCard(
+                if (isPhoneLandscape) {
+                  return _buildPhoneLandscapeBody(
+                    displayed: displayed,
+                    horizontalPadding: horizontalPadding,
+                    width: constraints.maxWidth,
+                  );
+                }
+
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _HistoryHeader(landscape: isTabletLandscape),
+                    const SizedBox(height: 14),
+                    Padding(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: horizontalPadding,
+                      ),
+                      child: HistoryGreetingCard(
+                        userName: widget.userName,
+                        hasArtworks: _allArtworks.isNotEmpty,
+                        totalStars: _totalStars,
+                        totalArtworks: _totalArtworks,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    Padding(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: horizontalPadding,
+                      ),
+                      child: HistoryFilterTabs(
+                        currentFilter: _currentFilter,
+                        onFilterChanged: _onFilterChanged,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    Expanded(
+                      child: displayed.isNotEmpty
+                          ? _ArtworkGrid(
+                              artworks: displayed,
+                              isEmbedded: widget.isEmbedded,
+                              landscape: isTabletLandscape,
+                              maxWidth: constraints.maxWidth,
+                            )
+                          : HistoryEmptyState(
+                              onStartDrawing: _allArtworks.isEmpty
+                                  ? _onStartDrawing
+                                  : null,
+                              isEmbedded: widget.isEmbedded,
+                            ),
+                    ),
+                  ],
+                );
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+  Widget _buildPhoneLandscapeBody({
+    required List<HistoryArtwork> displayed,
+    required double horizontalPadding,
+    required double width,
+  }) {
+    final crossAxisCount = width >= 760 ? 4 : 3;
+    final hasInProgress = displayed.any(
+      (a) => a.status == ArtworkStatus.inProgress,
+    );
+    return ScrollConfiguration(
+      behavior: const ScrollBehavior().copyWith(overscroll: false),
+      child: CustomScrollView(
+        physics: const ClampingScrollPhysics(),
+        slivers: [
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const _HistoryHeader(compact: true),
+                  const SizedBox(height: 8),
+                  HistoryGreetingCard(
                     userName: widget.userName,
                     hasArtworks: _allArtworks.isNotEmpty,
                     totalStars: _totalStars,
                     totalArtworks: _totalArtworks,
+                    compact: true,
                   ),
-                ),
-                const SizedBox(height: 16),
-
-                // ── Filter ─────────────────────────────────────────────
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
-                  child: HistoryFilterTabs(
+                  const SizedBox(height: 10),
+                  HistoryFilterTabs(
                     currentFilter: _currentFilter,
                     onFilterChanged: _onFilterChanged,
+                    compact: true,
                   ),
-                ),
-                const SizedBox(height: 16),
-
-                // ── Grid / Empty state ─────────────────────────────────
-                Expanded(
-                  child: displayed.isNotEmpty
-                      ? _ArtworkGrid(
-                          artworks: displayed,
-                          isEmbedded: widget.isEmbedded,
-                        )
-                      : HistoryEmptyState(
-                          onStartDrawing: _allArtworks.isEmpty
-                              ? _onStartDrawing
-                              : null,
-                          isEmbedded: widget.isEmbedded,
-                        ),
-                ),
-              ],
+                  const SizedBox(height: 12),
+                ],
+              ),
             ),
           ),
-        ),
+          if (displayed.isNotEmpty)
+            SliverPadding(
+              padding: EdgeInsets.fromLTRB(
+                horizontalPadding,
+                0,
+                horizontalPadding,
+                widget.isEmbedded ? 100 : 92,
+              ),
+              sliver: SliverGrid(
+                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: crossAxisCount,
+                  crossAxisSpacing: 12,
+                  mainAxisSpacing: 12,
+                  mainAxisExtent: hasInProgress ? 210 : 186,
+                ),
+                delegate: SliverChildBuilderDelegate(
+                  (_, i) =>
+                      HistoryArtworkCard(artwork: displayed[i], compact: true),
+                  childCount: displayed.length,
+                ),
+              ),
+            )
+          else
+            SliverToBoxAdapter(
+              child: HistoryEmptyState(
+                onStartDrawing: _allArtworks.isEmpty ? _onStartDrawing : null,
+                isEmbedded: widget.isEmbedded,
+              ),
+            ),
+        ],
       ),
     );
   }
@@ -213,31 +307,41 @@ class _HistoryScreenState extends State<HistoryScreen> {
 // ─────────────────────────────────────────────────────────────────────────────
 
 class _HistoryHeader extends StatelessWidget {
-  const _HistoryHeader();
+  const _HistoryHeader({this.landscape = false, this.compact = false});
+
+  final bool landscape;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
-    return const Padding(
-      padding: EdgeInsets.fromLTRB(20, 12, 20, 0),
+    return Padding(
+      padding: compact
+          ? const EdgeInsets.only(top: 6)
+          : EdgeInsets.fromLTRB(
+              landscape ? 28 : 20,
+              12,
+              landscape ? 28 : 20,
+              0,
+            ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(
             'Karya Hebatku',
             style: TextStyle(
-              fontSize: 22,
+              fontSize: compact ? 18 : 22,
               fontWeight: FontWeight.w900,
-              color: Color(0xFF1E1B4B),
+              color: const Color(0xFF1E1B4B),
               letterSpacing: -0.4,
             ),
           ),
-          SizedBox(height: 2),
+          SizedBox(height: compact ? 1 : 2),
           Text(
             'Semua hasil kreativitasmu ada di sini',
             style: TextStyle(
-              fontSize: 12,
+              fontSize: compact ? 11 : 12,
               fontWeight: FontWeight.w500,
-              color: Color(0xFF7C719C),
+              color: const Color(0xFF7C719C),
             ),
           ),
         ],
@@ -251,23 +355,41 @@ class _HistoryHeader extends StatelessWidget {
 // ─────────────────────────────────────────────────────────────────────────────
 
 class _ArtworkGrid extends StatelessWidget {
-  const _ArtworkGrid({required this.artworks, required this.isEmbedded});
+  const _ArtworkGrid({
+    required this.artworks,
+    required this.isEmbedded,
+    this.landscape = false,
+    this.maxWidth = 0,
+  });
 
   final List<HistoryArtwork> artworks;
   final bool isEmbedded;
+  final bool landscape;
+  final double maxWidth;
 
   @override
   Widget build(BuildContext context) {
+    final crossAxisCount = landscape ? (maxWidth >= 1100 ? 4 : 3) : 2;
+    final hasInProgress = artworks.any(
+      (a) => a.status == ArtworkStatus.inProgress,
+    );
     return ScrollConfiguration(
       behavior: const ScrollBehavior().copyWith(overscroll: false),
       child: GridView.builder(
-        padding: EdgeInsets.fromLTRB(20, 4, 20, isEmbedded ? 110 : 100),
+        padding: EdgeInsets.fromLTRB(
+          landscape ? 28 : 20,
+          4,
+          landscape ? 28 : 20,
+          isEmbedded ? 110 : 100,
+        ),
         physics: const ClampingScrollPhysics(),
-        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: 2,
-          crossAxisSpacing: 14,
-          mainAxisSpacing: 14,
-          mainAxisExtent: 270,
+        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+          // Landscape memakai 3-4 kolom agar kartu tidak melebar dan ruang
+          // tablet terpakai rapi.
+          crossAxisCount: crossAxisCount,
+          crossAxisSpacing: landscape ? 18 : 14,
+          mainAxisSpacing: landscape ? 18 : 14,
+          mainAxisExtent: landscape ? (hasInProgress ? 268 : 242) : 270,
         ),
         itemCount: artworks.length,
         itemBuilder: (_, i) => HistoryArtworkCard(artwork: artworks[i]),

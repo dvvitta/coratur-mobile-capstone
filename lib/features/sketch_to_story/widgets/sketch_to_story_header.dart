@@ -10,15 +10,17 @@ class SketchToStoryHeader extends StatelessWidget {
     super.key,
     required this.onBack,
     this.title = 'Sketch to Story',
+    this.compact = false,
   });
 
   final VoidCallback onBack;
   final String title;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: 56,
+      height: compact ? 44 : 56,
       child: Stack(
         fit: StackFit.expand,
         children: [
@@ -27,10 +29,10 @@ class SketchToStoryHeader extends StatelessWidget {
             alignment: Alignment.center,
             child: Text(
               title,
-              style: const TextStyle(
-                fontSize: 18,
+              style: TextStyle(
+                fontSize: compact ? 16.5 : 18,
                 fontWeight: FontWeight.w800,
-                color: Color(0xFF1A1A2E),
+                color: const Color(0xFF1A1A2E),
               ),
             ),
           ),
@@ -45,10 +47,7 @@ class SketchToStoryHeader extends StatelessWidget {
               child: IconButton(
                 onPressed: onBack,
                 padding: EdgeInsets.zero,
-                constraints: const BoxConstraints(
-                  minWidth: 40,
-                  minHeight: 40,
-                ),
+                constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
                 icon: const Icon(
                   Icons.arrow_back_ios_new_rounded,
                   size: 20,

@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 import '../../../core/constants/app_routes.dart';
+import '../../../core/responsive/app_layout_mode.dart';
 import '../controllers/upload_gambar_controller.dart';
+import '../services/image_picker_service.dart';
 import '../widgets/image_preview_sheet.dart';
 import '../widgets/sketch_to_story_header.dart';
 import '../widgets/upload_hero_illustration.dart';
@@ -14,7 +16,9 @@ import '../widgets/upload_tips_card.dart';
 /// Pure View: semua logic ada di [UploadGambarController].
 /// Feedback (dialog, snackbar) ditangani screen karena butuh [BuildContext].
 class UploadGambarScreen extends StatefulWidget {
-  const UploadGambarScreen({super.key});
+  const UploadGambarScreen({super.key, this.pickerService});
+
+  final ImagePickerService? pickerService;
 
   @override
   State<UploadGambarScreen> createState() => _UploadGambarScreenState();
@@ -26,7 +30,7 @@ class _UploadGambarScreenState extends State<UploadGambarScreen> {
   @override
   void initState() {
     super.initState();
-    _controller = UploadGambarController();
+    _controller = UploadGambarController(pickerService: widget.pickerService);
     // Daftarkan callback hasil pick — butuh context, jadi di screen
     _controller.onPickResult = _handlePickResult;
     _controller.addListener(_handleStateChange);
@@ -57,7 +61,9 @@ class _UploadGambarScreenState extends State<UploadGambarScreen> {
     if (!mounted) return;
     switch (result) {
       case ImagePickPermissionDenied(:final isPermanent):
-        isPermanent ? _showOpenSettingsDialog() : _showPermissionDeniedSnackbar();
+        isPermanent
+            ? _showOpenSettingsDialog()
+            : _showPermissionDeniedSnackbar();
       case ImagePickError(:final message):
         _showErrorSnackbar(message);
       case ImagePickSuccess() || ImagePickCancelled():
@@ -70,6 +76,7 @@ class _UploadGambarScreenState extends State<UploadGambarScreen> {
   void _showPreviewSheet() {
     showModalBottomSheet<void>(
       context: context,
+      useRootNavigator: false,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (_) => ImagePreviewSheet(
@@ -110,7 +117,10 @@ class _UploadGambarScreenState extends State<UploadGambarScreen> {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: const Text(
           'Izin Diperlukan',
-          style: TextStyle(fontWeight: FontWeight.w800, color: Color(0xFF1A1A2E)),
+          style: TextStyle(
+            fontWeight: FontWeight.w800,
+            color: Color(0xFF1A1A2E),
+          ),
         ),
         content: const Text(
           'Kamu sudah menolak izin sebelumnya. '
@@ -166,6 +176,9 @@ class _UploadGambarScreenState extends State<UploadGambarScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isPhoneLandscape =
+        resolveAppLayoutMode(MediaQuery.sizeOf(context)) ==
+        AppLayoutMode.phoneLandscape;
     return Scaffold(
       backgroundColor: Colors.white,
       body: SafeArea(
@@ -173,6 +186,7 @@ class _UploadGambarScreenState extends State<UploadGambarScreen> {
           children: [
             SketchToStoryHeader(
               title: 'Unggah Gambar',
+              compact: isPhoneLandscape,
               onBack: () => Navigator.of(context).pop(),
             ),
             Expanded(
@@ -198,34 +212,97 @@ class _Body extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // Ilustrasi hero
-          const UploadHeroIllustration(),
-          const SizedBox(height: 32),
+    final mode = resolveAppLayoutMode(MediaQuery.sizeOf(context));
+    final landscape = mode.isLandscape;
+    final isPhoneLandscape = mode == AppLayoutMode.phoneLandscape;
+    final options = controller.options
+        .map(
+          (opt) => UploadOptionCard(
+            option: opt,
+            compact: isPhoneLandscape,
+            onTap: controller.isPicking
+                ? null
+                : () => controller.onOptionTapped(opt.id),
+          ),
+        )
+        .toList();
 
-          // Opsi kamera / galeri
-          ...controller.options.map(
-            (opt) => Padding(
-              padding: const EdgeInsets.only(bottom: 14),
-              child: UploadOptionCard(
-                option: opt,
-                // Disable tap saat sedang picking (cegah double open)
-                onTap: controller.isPicking
-                    ? null
-                    : () => controller.onOptionTapped(opt.id),
+    if (isPhoneLandscape) {
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            const Expanded(flex: 4, child: UploadHeroIllustration()),
+            const SizedBox(width: 16),
+            Expanded(
+              flex: 6,
+              child: SingleChildScrollView(
+                physics: const ClampingScrollPhysics(),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (var i = 0; i < options.length; i++) ...[
+                      if (i > 0) const SizedBox(height: 8),
+                      options[i],
+                    ],
+                    const SizedBox(height: 10),
+                    const UploadTipsCard(compact: true),
+                  ],
+                ),
               ),
             ),
-          ),
-          const SizedBox(height: 8),
+          ],
+        ),
+      );
+    }
 
-          // Tips
-          const UploadTipsCard(),
-        ],
+    return SingleChildScrollView(
+      padding: EdgeInsets.fromLTRB(
+        landscape ? 28 : 20,
+        8,
+        landscape ? 28 : 20,
+        28,
       ),
+      child: landscape
+          ? Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 760),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const UploadHeroIllustration(),
+                    const SizedBox(height: 20),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        for (var i = 0; i < options.length; i++) ...[
+                          if (i > 0) const SizedBox(width: 14),
+                          Expanded(child: options[i]),
+                        ],
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    const UploadTipsCard(),
+                  ],
+                ),
+              ),
+            )
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const UploadHeroIllustration(),
+                const SizedBox(height: 32),
+                ...options.map(
+                  (card) => Padding(
+                    padding: const EdgeInsets.only(bottom: 14),
+                    child: card,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                const UploadTipsCard(),
+              ],
+            ),
     );
   }
 }

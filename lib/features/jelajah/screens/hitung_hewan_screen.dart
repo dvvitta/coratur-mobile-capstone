@@ -5,7 +5,9 @@ import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../../core/responsive/app_layout_mode.dart';
 import '../models/hitung_hewan_level.dart';
+import '../repositories/explore_repository.dart';
 import '../widgets/hitung_hewan_layout.dart';
 import '../widgets/hitung_hewan_panel.dart';
 import '../widgets/hitung_hewan_result_popup.dart';
@@ -22,11 +24,15 @@ class HitungHewanScreen extends StatefulWidget {
     ),
     this.options,
     this.correctAnswer,
+    this.exploreRepository,
+    this.onStageCompleted,
   });
 
   final HitungHewanLevel level;
   final List<int>? options;
   final int? correctAnswer;
+  final ExploreRepository? exploreRepository;
+  final ValueChanged<String>? onStageCompleted;
 
   @override
   State<HitungHewanScreen> createState() => _HitungHewanScreenState();
@@ -49,12 +55,59 @@ class _HitungHewanScreenState extends State<HitungHewanScreen>
 
   Timer? _successTimer;
   Timer? _wrongTimer;
+  List<ExploreQuestion> _remoteQuestions = const [];
+  Future<void>? _questionsLoadFuture;
 
   @override
   void initState() {
     super.initState();
     _currentLevel = widget.level;
     _playBackgroundMusic();
+    _questionsLoadFuture = _loadRemoteQuestions();
+  }
+
+  Future<void> _loadRemoteQuestions() async {
+    final repo = widget.exploreRepository;
+    if (repo == null) return;
+    try {
+      final questions = await repo.fetchQuestions(activityType: 'counting');
+      if (!mounted) return;
+      _remoteQuestions = questions;
+    } on Object {
+      // Tetap gunakan soal lokal bila offline atau sesi belum aktif.
+    }
+  }
+
+  Future<void> _submitRemoteAttempt(int value) async {
+    final repo = widget.exploreRepository;
+    if (repo == null) return;
+    if (_remoteQuestions.isEmpty && _questionsLoadFuture != null) {
+      await _questionsLoadFuture;
+    }
+    if (_remoteQuestions.isEmpty) return;
+
+    final idx = hitungHewanLevels.indexWhere((l) => l.id == _currentLevel.id);
+    final animalLower = _currentLevel.animalName.toLowerCase();
+    final question = _remoteQuestions.firstWhere(
+      (q) => q.prompt.toLowerCase().contains(animalLower),
+      orElse: () =>
+          _remoteQuestions[idx >= 0 ? idx % _remoteQuestions.length : 0],
+    );
+    final answerKey = question.options
+        .where(
+          (opt) =>
+              opt.label.trim() == '$value' || opt.key.trim() == '$value',
+        )
+        .map((opt) => opt.key)
+        .firstOrNull;
+    try {
+      await repo.submitAttempt(
+        questionId: question.id,
+        answer: answerKey ?? '$value',
+      );
+    } on Object {
+      // Abaikan error sinkronisasi latar agar pengalaman anak tetap lancar.
+    }
   }
 
   Future<void> _playBackgroundMusic() async {
@@ -96,6 +149,8 @@ class _HitungHewanScreenState extends State<HitungHewanScreen>
     });
 
     if (value == _correctAnswer) {
+      widget.onStageCompleted?.call(_currentLevel.id);
+      unawaited(_submitRemoteAttempt(value));
       HapticFeedback.mediumImpact();
       _successTimer?.cancel();
       _successTimer = Timer(const Duration(milliseconds: 2600), () {
@@ -160,6 +215,15 @@ class _HitungHewanScreenState extends State<HitungHewanScreen>
             final layout = HitungHewanDesignLayout(
               Size(constraints.maxWidth, constraints.maxHeight),
             );
+            final mode = resolveAppLayoutMode(constraints.biggest);
+            if (mode.isLandscape) {
+              return _buildLandscape(
+                layout: layout,
+                compact: mode == AppLayoutMode.phoneLandscape,
+                constraints: constraints,
+              );
+            }
+
             final topHeader = math.max(
               MediaQuery.paddingOf(context).top + 10,
               layout.topOf(50),
@@ -271,6 +335,166 @@ class _HitungHewanScreenState extends State<HitungHewanScreen>
           ),
         ),
       ),
+    );
+  }
+
+  Widget _buildLandscape({
+    required HitungHewanDesignLayout layout,
+    required bool compact,
+    required BoxConstraints constraints,
+  }) {
+    return Stack(
+      children: [
+        Positioned.fill(
+          child: DecoratedBox(
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Color(0xFFE7F7D4), Color(0xFFCDECB4)],
+              ),
+            ),
+          ),
+        ),
+        SafeArea(
+          child: Padding(
+            padding: EdgeInsets.all(compact ? 12 : 22),
+            child: Row(
+              children: [
+                // Kolom kiri: Gambar penuh hewan dengan frame rapi
+                Expanded(
+                  flex: 11,
+                  child: Container(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(28),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: Color(0x262B5B14),
+                          blurRadius: 18,
+                          offset: Offset(0, 8),
+                        ),
+                      ],
+                    ),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(28),
+                      child: Image.asset(
+                        _currentLevel.background,
+                        key: const Key('hitung_hewan_background'),
+                        fit: BoxFit.cover,
+                        filterQuality: FilterQuality.medium,
+                      ),
+                    ),
+                  ),
+                ),
+                SizedBox(width: compact ? 14 : 24),
+                // Kolom kanan: Tombol kembali, instruksi, banner sukses, dan tombol angka
+                Expanded(
+                  flex: 10,
+                  child: Container(
+                    padding: EdgeInsets.all(compact ? 14 : 22),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.92),
+                      borderRadius: BorderRadius.circular(28),
+                      border: Border.all(
+                        color: const Color(0xFFDFF4C8),
+                        width: 1.5,
+                      ),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: Color(0x182B5B14),
+                          blurRadius: 16,
+                          offset: Offset(0, 6),
+                        ),
+                      ],
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Material(
+                              color: const Color(0xFF8F6AF7),
+                              shape: const CircleBorder(),
+                              child: InkWell(
+                                key: const Key('hitung_hewan_back_button'),
+                                customBorder: const CircleBorder(),
+                                onTap: () => Navigator.of(context).maybePop(),
+                                child: SizedBox(
+                                  width: compact ? 40 : 46,
+                                  height: compact ? 40 : 46,
+                                  child: Icon(
+                                    Icons.arrow_back_rounded,
+                                    size: compact ? 21 : 25,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Text(
+                                'Yuk, hitung ada berapa\n${_currentLevel.animalName} di gambar ini!',
+                                key: const Key('hitung_hewan_instruction'),
+                                style: TextStyle(
+                                  fontSize: compact ? 16 : 20,
+                                  height: 1.22,
+                                  fontWeight: FontWeight.w900,
+                                  color: const Color(0xFF4632AB),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const Spacer(),
+                        HitungHewanSuccessBanner(
+                          layout: layout,
+                          showSuccess: _showSuccess,
+                          inline: true,
+                        ),
+                        SizedBox(height: compact ? 8 : 12),
+                        Center(
+                          child: LayoutBuilder(
+                            builder: (context, panelBox) => HitungHewanPanel(
+                              layout: layout,
+                              options: _options,
+                              selected: _selected,
+                              wrongValue: _wrongValue,
+                              shakeController: _shakeController,
+                              onSelect: _onSelect,
+                              inline: true,
+                              maxWidth: math.min(
+                                panelBox.maxWidth,
+                                compact ? 310 : 380,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        if (_showResultPopup)
+          HitungHewanResultPopup(
+            layout: layout,
+            isCorrect: _lastAnswerCorrect,
+            onAction: () {
+              setState(() {
+                _showResultPopup = false;
+                if (_lastAnswerCorrect) {
+                  _goToNextLevel();
+                } else {
+                  _selected = null;
+                  _wrongValue = null;
+                }
+              });
+            },
+          ),
+      ],
     );
   }
 }

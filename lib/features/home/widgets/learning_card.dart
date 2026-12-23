@@ -9,6 +9,8 @@ class LearningCard extends StatelessWidget {
     this.icon,
     required this.imagePath,
     required this.onTap,
+    this.imageAspectRatio = 1.5,
+    this.compact = false,
   });
 
   final String title;
@@ -18,8 +20,14 @@ class LearningCard extends StatelessWidget {
   final String imagePath;
   final VoidCallback onTap;
 
+  /// Rasio area ilustrasi. Nilai lebih besar membuat kartu lebih pendek
+  /// tanpa mengubah lebarnya.
+  final double imageAspectRatio;
+  final bool compact;
+
   @override
   Widget build(BuildContext context) {
+    final borderRadius = BorderRadius.circular(compact ? 20 : 30);
     return Container(
       decoration: BoxDecoration(
         gradient: LinearGradient(
@@ -27,29 +35,31 @@ class LearningCard extends StatelessWidget {
           end: Alignment.bottomRight,
           colors: gradient,
         ),
-        borderRadius: BorderRadius.circular(30),
+        borderRadius: borderRadius,
         border: Border.all(color: const Color(0xD9FFFFFF), width: 1.2),
         boxShadow: [
           BoxShadow(
             color: accentColor.withValues(alpha: 0.14),
-            blurRadius: 20,
-            offset: const Offset(0, 8),
+            blurRadius: compact ? 14 : 20,
+            offset: Offset(0, compact ? 6 : 8),
           ),
         ],
       ),
       child: Material(
         color: Colors.transparent,
-        borderRadius: BorderRadius.circular(30),
+        borderRadius: borderRadius,
         child: InkWell(
-          borderRadius: BorderRadius.circular(30),
+          borderRadius: borderRadius,
           onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(10, 12, 10, 10),
+            padding: compact
+                ? const EdgeInsets.fromLTRB(10, 8, 10, 8)
+                : const EdgeInsets.fromLTRB(10, 12, 10, 10),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 AspectRatio(
-                  aspectRatio: 1.5,
+                  aspectRatio: imageAspectRatio,
                   child: Image.asset(
                     imagePath,
                     fit: BoxFit.contain,
@@ -62,7 +72,7 @@ class LearningCard extends StatelessWidget {
                     ),
                   ),
                 ),
-                const SizedBox(height: 10),
+                SizedBox(height: compact ? 6 : 10),
                 Row(
                   children: [
                     if (icon != null) ...[
@@ -87,10 +97,10 @@ class LearningCard extends StatelessWidget {
                             title,
                             maxLines: 1,
                             textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              fontSize: 14,
+                            style: TextStyle(
+                              fontSize: compact ? 13 : 14,
                               fontWeight: FontWeight.w900,
-                              color: Color(0xFF19162F),
+                              color: const Color(0xFF19162F),
                               letterSpacing: -0.2,
                             ),
                           ),

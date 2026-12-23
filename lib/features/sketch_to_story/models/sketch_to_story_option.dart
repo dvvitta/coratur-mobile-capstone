@@ -14,6 +14,5 @@ class SketchToStoryOption {
   final String description;
 
   @override
-  String toString() =>
-      'SketchToStoryOption(id: $id, title: $title)';
+  String toString() => 'SketchToStoryOption(id: $id, title: $title)';
 }

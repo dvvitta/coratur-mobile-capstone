@@ -15,9 +15,9 @@ export '../services/image_picker_service.dart'
 
 /// State halaman Unggah Gambar.
 enum UploadState {
-  idle,       // belum ada aksi
-  picking,    // sedang membuka picker / menunggu izin
-  preview,    // gambar sudah dipilih, tampilkan preview
+  idle, // belum ada aksi
+  picking, // sedang membuka picker / menunggu izin
+  preview, // gambar sudah dipilih, tampilkan preview
 }
 
 /// Controller OOP untuk halaman Unggah Gambar.
@@ -26,8 +26,8 @@ enum UploadState {
 /// ke View via [ChangeNotifier].
 class UploadGambarController extends ChangeNotifier {
   UploadGambarController({ImagePickerService? pickerService})
-      : _pickerService = pickerService ?? ImagePickerService(),
-        _options = _buildOptions();
+    : _pickerService = pickerService ?? ImagePickerService(),
+      _options = _buildOptions();
 
   final ImagePickerService _pickerService;
   final List<UploadOption> _options;
@@ -90,17 +90,17 @@ class UploadGambarController extends ChangeNotifier {
   }
 
   static List<UploadOption> _buildOptions() => const [
-        UploadOption(
-          id: 'camera',
-          icon: Icons.camera_alt_rounded,
-          title: 'Ambil foto',
-          description: 'Gunakan kamera untuk memotret gambarmu',
-        ),
-        UploadOption(
-          id: 'gallery',
-          icon: Icons.photo_library_rounded,
-          title: 'Pilih dari galeri',
-          description: 'Pilih gambar yang sudah tersimpan di perangkat',
-        ),
-      ];
+    UploadOption(
+      id: 'camera',
+      icon: Icons.camera_alt_rounded,
+      title: 'Ambil foto',
+      description: 'Gunakan kamera untuk memotret gambarmu',
+    ),
+    UploadOption(
+      id: 'gallery',
+      icon: Icons.photo_library_rounded,
+      title: 'Pilih dari galeri',
+      description: 'Pilih gambar yang sudah tersimpan di perangkat',
+    ),
+  ];
 }

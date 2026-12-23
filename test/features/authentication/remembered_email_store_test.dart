@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:curator/features/authentication/services/remembered_email_store.dart';
+import 'package:sketchoo/features/authentication/services/remembered_email_store.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

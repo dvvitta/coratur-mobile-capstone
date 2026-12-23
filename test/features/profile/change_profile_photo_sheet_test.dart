@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:curator/features/profile/models/profile_avatar_option.dart';
-import 'package:curator/features/profile/screens/profile_screen.dart';
-import 'package:curator/features/profile/services/profile_photo_service.dart';
-import 'package:curator/features/profile/services/profile_photo_store.dart';
+import 'package:sketchoo/features/profile/models/profile_avatar_option.dart';
+import 'package:sketchoo/features/profile/screens/profile_screen.dart';
+import 'package:sketchoo/features/profile/services/profile_photo_service.dart';
+import 'package:sketchoo/features/profile/services/profile_photo_store.dart';
 
 void main() {
   void setScreen(WidgetTester tester, Size size) {
@@ -196,6 +196,42 @@ void main() {
     final delegate =
         grid.gridDelegate as SliverGridDelegateWithFixedCrossAxisCount;
     expect(delegate.crossAxisCount, 4);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('popup ganti foto memakai dialog lebar di landscape', (
+    tester,
+  ) async {
+    setScreen(tester, const Size(1024, 768));
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ProfileScreen(
+          profilePhotoService: ProfilePhotoService(
+            store: InMemoryProfilePhotoStore(),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('profile_edit_avatar_button')));
+    await tester.pumpAndSettle();
+
+    final optionsSize = tester.getSize(
+      find.byKey(const Key('change_photo_sheet_root')),
+    );
+    expect(optionsSize.width, 760);
+    expect(optionsSize.height, lessThanOrEqualTo(768 * 0.86 + 0.5));
+
+    await tester.tap(find.byKey(const Key('change_photo_avatar_card')));
+    await tester.pumpAndSettle();
+
+    final grid = tester.widget<GridView>(find.byType(GridView));
+    final delegate =
+        grid.gridDelegate as SliverGridDelegateWithFixedCrossAxisCount;
+    expect(delegate.crossAxisCount, 5);
+    expect(find.byKey(const Key('avatar_option_7')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

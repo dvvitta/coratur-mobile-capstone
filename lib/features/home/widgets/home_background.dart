@@ -20,9 +20,7 @@ class HomeBackground extends StatelessWidget {
       fit: StackFit.expand,
       children: [
         const ColoredBox(color: baseColor),
-        const Positioned.fill(
-          child: IgnorePointer(child: _BackgroundShapes()),
-        ),
+        const Positioned.fill(child: IgnorePointer(child: _BackgroundShapes())),
         child,
       ],
     );

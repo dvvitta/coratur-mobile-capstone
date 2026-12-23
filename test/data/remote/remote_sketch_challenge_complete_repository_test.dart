@@ -4,8 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
-import 'package:curator/data/remote/remote_sketch_challenge_complete_repository.dart';
-import 'package:curator/features/sketch_challenge/models/sketch_challenge_models.dart';
+import 'package:sketchoo/data/remote/remote_sketch_challenge_complete_repository.dart';
+import 'package:sketchoo/features/sketch_challenge/models/sketch_challenge_models.dart';
 
 void main() {
   const baseUrl = 'https://example.test/api/v1';

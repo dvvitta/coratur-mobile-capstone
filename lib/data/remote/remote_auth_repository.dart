@@ -51,9 +51,12 @@ class RemoteAuthRepository implements AuthRepository, GoogleAuthRepository {
         if (decoded is Map<String, dynamic> &&
             decoded['user'] is Map<String, dynamic>) {
           final token = decoded['access_token'];
+          final refresh = decoded['refresh_token'];
           return AuthSession(
             user: AuthUser.fromJson(decoded['user'] as Map<String, dynamic>),
             accessToken: token is String && token.isNotEmpty ? token : null,
+            refreshToken:
+                refresh is String && refresh.isNotEmpty ? refresh : null,
           );
         }
       } catch (_) {
@@ -77,9 +80,12 @@ class RemoteAuthRepository implements AuthRepository, GoogleAuthRepository {
         if (decoded is Map<String, dynamic> &&
             decoded['user'] is Map<String, dynamic>) {
           final token = decoded['access_token'];
+          final refresh = decoded['refresh_token'];
           return AuthSession(
             user: AuthUser.fromJson(decoded['user'] as Map<String, dynamic>),
             accessToken: token is String && token.isNotEmpty ? token : null,
+            refreshToken:
+                refresh is String && refresh.isNotEmpty ? refresh : null,
           );
         }
       } catch (_) {
@@ -124,6 +130,11 @@ class RemoteAuthRepository implements AuthRepository, GoogleAuthRepository {
                 decoded['access_token'] is String &&
                     (decoded['access_token'] as String).isNotEmpty
                 ? decoded['access_token'] as String
+                : null,
+            refreshToken:
+                decoded['refresh_token'] is String &&
+                    (decoded['refresh_token'] as String).isNotEmpty
+                ? decoded['refresh_token'] as String
                 : null,
             requiresEmailConfirmation:
                 decoded['requires_email_confirmation'] as bool? ?? false,
@@ -200,6 +211,35 @@ class RemoteAuthRepository implements AuthRepository, GoogleAuthRepository {
       return;
     }
 
+    _handleError(response);
+  }
+
+  /// Memperbarui access token menggunakan refresh token (`POST /auth/refresh`).
+  Future<AuthSession> refreshSession(String refreshToken) async {
+    final response = await _post('/auth/refresh', {
+      'refresh_token': refreshToken,
+    });
+    if (response.statusCode >= 200 && response.statusCode < 300) {
+      try {
+        final decoded = jsonDecode(response.body);
+        if (decoded is Map<String, dynamic> &&
+            decoded['user'] is Map<String, dynamic>) {
+          final token = decoded['access_token'];
+          final nextRefresh = decoded['refresh_token'];
+          return AuthSession(
+            user: AuthUser.fromJson(decoded['user'] as Map<String, dynamic>),
+            accessToken: token is String && token.isNotEmpty ? token : null,
+            refreshToken: nextRefresh is String && nextRefresh.isNotEmpty
+                ? nextRefresh
+                : refreshToken,
+          );
+        }
+      } catch (_) {}
+      throw const AppFailure(
+        message: 'Respons refresh sesi tidak dikenali.',
+        isRetryable: true,
+      );
+    }
     _handleError(response);
   }
 

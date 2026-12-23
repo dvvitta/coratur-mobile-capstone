@@ -3,14 +3,15 @@ import 'package:flutter/services.dart';
 
 import '../../../core/constants/asset_paths.dart';
 import '../../../core/constants/breakpoints.dart';
-import '../../../core/responsive/app_layout_mode.dart';
 import '../../../core/errors/app_failure.dart';
+import '../../../core/responsive/app_layout_mode.dart';
 import '../models/sketch_challenge_models.dart';
 import '../models/sketch_guide_layout.dart';
 import '../repositories/sketch_challenge_complete_repository.dart';
+import '../widgets/instagram_brush_controls.dart';
+import '../widgets/instagram_color_bar.dart';
 import '../widgets/sketch_drawing_board.dart';
 import '../widgets/sketch_header.dart';
-import '../widgets/sketch_palette.dart';
 import '../widgets/sketch_step_progress.dart';
 import 'sketch_challenge_result_screen.dart';
 
@@ -31,26 +32,8 @@ class SketchChallengeScreen extends StatefulWidget {
 }
 
 class _SketchChallengeScreenState extends State<SketchChallengeScreen> {
-  static const List<Color> _paletteColors = [
-    Color(0xFF7C4DFF), // Purple
-    Color(0xFFB044F5), // Violet
-    Color(0xFFF472B6), // Pink
-    Color(0xFFEF4444), // Red
-    Color(0xFFF97316), // Orange
-    Color(0xFFFACC15), // Yellow
-    Color(0xFFA3E635), // Lime
-    Color(0xFF34D399), // Mint
-    Color(0xFF14B8A6), // Teal
-    Color(0xFF22D3EE), // Cyan
-    Color(0xFF3B82F6), // Blue
-    Color(0xFF2563EB), // Dark blue
-    Color(0xFF64748B), // Slate
-    Color(0xFF1F2937), // Charcoal
-    Color(0xFF92400E), // Brown
-    Color(0xFFF9A8D4), // Light pink
-    Color(0xFFFDE68A), // Light yellow
-    Color(0xFFBBF7D0), // Light green
-  ];
+  static const double _minBrushSize = 2.5;
+  static const double _maxBrushSize = 26.0;
 
   final List<SketchChallengePrompt> _prompts = const [
     SketchChallengePrompt(
@@ -96,11 +79,15 @@ class _SketchChallengeScreenState extends State<SketchChallengeScreen> {
   ];
 
   late int _currentPromptIndex;
-  Color _selectedColor = _paletteColors[0];
+  Color _selectedColor = InstagramColorBar.colorPages.first[0];
   SketchBrush _selectedBrush = SketchBrush.pencil;
+  double _brushSize = 5.0;
   bool _isEraserMode = false;
   List<DrawnLine> _lines = [];
+  final List<List<DrawnLine>> _undoHistory = [];
   DrawnLine? _activeLine;
+  List<DrawnLine>? _erasePreSnapshot;
+  bool _eraseDidChange = false;
   bool _submitting = false;
   Size _canvasSize = Size.zero;
   late DateTime _startedAt;
@@ -119,11 +106,20 @@ class _SketchChallengeScreenState extends State<SketchChallengeScreen> {
   SketchChallengePrompt get _currentPrompt => _prompts[_currentPromptIndex];
 
   void _undo() {
-    if (_lines.isNotEmpty) {
-      setState(() {
-        _lines.removeLast();
-      });
-    }
+    if (_undoHistory.isEmpty) return;
+    setState(() {
+      _lines = _undoHistory.removeLast();
+      _activeLine = null;
+    });
+  }
+
+  void _clearAll() {
+    if (_lines.isEmpty) return;
+    setState(() {
+      _undoHistory.add(List<DrawnLine>.from(_lines));
+      _lines = [];
+      _activeLine = null;
+    });
   }
 
   void _toggleEraser() {
@@ -134,8 +130,8 @@ class _SketchChallengeScreenState extends State<SketchChallengeScreen> {
   }
 
   void _eraseAt(Offset position) {
-    const eraseRadius = 8.0;
-    const eraseRadiusSq = eraseRadius * eraseRadius;
+    final eraseRadius = (_brushSize * 1.4).clamp(10.0, 32.0);
+    final eraseRadiusSq = eraseRadius * eraseRadius;
     final nextLines = <DrawnLine>[];
     var changed = false;
 
@@ -179,6 +175,7 @@ class _SketchChallengeScreenState extends State<SketchChallengeScreen> {
     }
 
     if (changed) {
+      _eraseDidChange = true;
       setState(() {
         _lines = nextLines;
       });
@@ -196,6 +193,7 @@ class _SketchChallengeScreenState extends State<SketchChallengeScreen> {
     final durationSeconds = DateTime.now().difference(_startedAt).inSeconds;
     final strokes = SketchGuideLayout(
       boardSize: _canvasSize,
+      insets: SketchDrawingBoard.guideInsets(hasSizeSlider: true),
       viewport: prompt.guideViewport,
     ).normalizeLines(lines);
 
@@ -260,6 +258,7 @@ class _SketchChallengeScreenState extends State<SketchChallengeScreen> {
             setState(() {
               _currentPromptIndex = (_currentPromptIndex + 1) % _prompts.length;
               _lines = [];
+              _undoHistory.clear();
               _startedAt = DateTime.now();
             });
           },
@@ -267,6 +266,7 @@ class _SketchChallengeScreenState extends State<SketchChallengeScreen> {
             Navigator.of(context).pop();
             setState(() {
               _lines = [];
+              _undoHistory.clear();
               _startedAt = DateTime.now();
             });
           },
@@ -282,24 +282,28 @@ class _SketchChallengeScreenState extends State<SketchChallengeScreen> {
       guideViewport: _currentPrompt.guideViewport,
       lines: _lines,
       isEraserActive: _isEraserMode,
+      brushSize: _brushSize,
+      minBrushSize: _minBrushSize,
+      maxBrushSize: _maxBrushSize,
+      selectedColor: _selectedColor,
+      onBrushSizeChanged: (size) => setState(() => _brushSize = size),
       onSizeChanged: (size) => _canvasSize = size,
       onPointerDown: (event) {
         if (_isEraserMode) {
+          _erasePreSnapshot = List<DrawnLine>.from(_lines);
+          _eraseDidChange = false;
           _eraseAt(event.localPosition);
           return;
         }
         setState(() {
+          _undoHistory.add(List<DrawnLine>.from(_lines));
           _activeLine = DrawnLine(
             points: [event.localPosition],
             color: _selectedColor,
-            strokeWidth: _selectedBrush == SketchBrush.marker
-                ? 10.0
-                : _selectedBrush == SketchBrush.chalk
-                ? 7.0
-                : 5.0,
+            strokeWidth: _brushSize,
             brush: _selectedBrush,
           );
-          _lines.add(_activeLine!);
+          _lines = List<DrawnLine>.from(_lines)..add(_activeLine!);
         });
       },
       onPointerMove: (event) {
@@ -321,16 +325,28 @@ class _SketchChallengeScreenState extends State<SketchChallengeScreen> {
             ..[_lines.length - 1] = _activeLine!;
         });
       },
-      onPointerUp: (_) => _activeLine = null,
-      onPointerCancel: (_) => _activeLine = null,
+      onPointerUp: (_) {
+        if (_isEraserMode && _eraseDidChange && _erasePreSnapshot != null) {
+          _undoHistory.add(_erasePreSnapshot!);
+        }
+        _erasePreSnapshot = null;
+        _eraseDidChange = false;
+        _activeLine = null;
+      },
+      onPointerCancel: (_) {
+        _erasePreSnapshot = null;
+        _eraseDidChange = false;
+        _activeLine = null;
+      },
       onUndo: _undo,
       onClear: _toggleEraser,
+      onClearAll: _clearAll,
     );
   }
 
-  Widget _buildPalette() {
-    return SketchPalette(
-      colors: _paletteColors,
+  Widget _buildPalette({bool compact = false}) {
+    return InstagramColorBar(
+      compact: compact,
       selectedColor: _selectedColor,
       onColorSelected: (color) => setState(() {
         _selectedColor = color;
@@ -339,71 +355,18 @@ class _SketchChallengeScreenState extends State<SketchChallengeScreen> {
     );
   }
 
-  Widget _buildBrushes() {
-    const brushes = <(SketchBrush, IconData, String)>[
-      (SketchBrush.pencil, Icons.edit_rounded, 'Pensil'),
-      (SketchBrush.marker, Icons.brush_rounded, 'Spidol'),
-      (SketchBrush.neon, Icons.auto_awesome_rounded, 'Neon'),
-      (SketchBrush.chalk, Icons.texture_rounded, 'Kapur'),
-    ];
-    return Container(
-      height: 46,
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-      ),
-      child: Row(
-        children: [
-          for (final (brush, icon, label) in brushes)
-            Expanded(
-              child: GestureDetector(
-                key: ValueKey('sketch_brush_$label'),
-                behavior: HitTestBehavior.opaque,
-                onTap: () => setState(() {
-                  _selectedBrush = brush;
-                  _isEraserMode = false;
-                }),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 160),
-                  margin: const EdgeInsets.symmetric(horizontal: 2),
-                  decoration: BoxDecoration(
-                    color: brush == _selectedBrush
-                        ? const Color(0xFFE8DEFF)
-                        : Colors.transparent,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(
-                        icon,
-                        size: 18,
-                        color: brush == _selectedBrush
-                            ? const Color(0xFF5B21B6)
-                            : const Color(0xFF8B87A3),
-                      ),
-                      const SizedBox(height: 1),
-                      Text(
-                        label,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 9.5,
-                          height: 1,
-                          fontWeight: FontWeight.w800,
-                          color: brush == _selectedBrush
-                              ? const Color(0xFF5B21B6)
-                              : const Color(0xFF8B87A3),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-        ],
-      ),
+  Widget _buildBrushes({bool compact = false}) {
+    return InstagramBrushPickerTray(
+      keyPrefix: 'sketch_brush_',
+      compact: compact,
+      selectedBrush: _selectedBrush,
+      selectedColor: _selectedColor,
+      isEraserMode: _isEraserMode,
+      onBrushSelected: (option) => setState(() {
+        _selectedBrush = option.brush;
+        _brushSize = option.defaultSize;
+        _isEraserMode = false;
+      }),
     );
   }
 
@@ -455,7 +418,7 @@ class _SketchChallengeScreenState extends State<SketchChallengeScreen> {
                 final sidebarWidth = constraints.maxWidth >= Breakpoints.medium
                     ? 340.0
                     : isPhoneLandscape
-                    ? 280.0
+                    ? 290.0
                     : 300.0;
                 return Padding(
                   padding: isPhoneLandscape
@@ -513,9 +476,13 @@ class _SketchChallengeScreenState extends State<SketchChallengeScreen> {
                                           SizedBox(
                                             height: isPhoneLandscape ? 10 : 16,
                                           ),
-                                          _buildBrushes(),
+                                          _buildBrushes(
+                                            compact: isPhoneLandscape,
+                                          ),
                                           const SizedBox(height: 8),
-                                          _buildPalette(),
+                                          _buildPalette(
+                                            compact: isPhoneLandscape,
+                                          ),
                                         ],
                                       ),
                                     ),

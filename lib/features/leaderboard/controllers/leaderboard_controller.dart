@@ -38,15 +38,18 @@ class LeaderboardController extends ChangeNotifier {
       _entries.where((e) => e.rank <= 3).toList()
         ..sort((a, b) => a.rank.compareTo(b.rank));
 
-  /// Rank 4+ dan current user (untuk list di bawah podium).
-  List<LeaderboardEntry> get listEntries =>
-      _entries.where((e) => e.rank > 3).toList()
-        ..sort((a, b) {
-          // Current user selalu di bawah sekali
-          if (a.isCurrentUser) return 1;
-          if (b.isCurrentUser) return -1;
-          return a.rank.compareTo(b.rank);
-        });
+  /// Rank 4+ (atau semua entry jika podium < 3) untuk list di bawah podium.
+  List<LeaderboardEntry> get listEntries {
+    final source = podiumEntries.length == 3
+        ? _entries.where((e) => e.rank > 3).toList()
+        : List<LeaderboardEntry>.from(_entries);
+    return source
+      ..sort((a, b) {
+        if (a.isCurrentUser && podiumEntries.length == 3) return 1;
+        if (b.isCurrentUser && podiumEntries.length == 3) return -1;
+        return a.rank.compareTo(b.rank);
+      });
+  }
 
   /// Entry current user, null jika tidak ada.
   LeaderboardEntry? get currentUserEntry =>

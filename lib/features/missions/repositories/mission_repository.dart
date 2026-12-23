@@ -21,6 +21,7 @@ class MockMissionRepository implements MissionRepository {
         status: MissionStatus.notStarted,
         iconPath: AssetPaths.missionApple,
         actionLabel: 'Mulai',
+        activityType: 'sketch_challenge',
       ),
       MissionItem(
         id: 'mission_2',
@@ -32,6 +33,7 @@ class MockMissionRepository implements MissionRepository {
         status: MissionStatus.completed,
         iconPath: AssetPaths.missionGames,
         actionLabel: 'Selesai',
+        activityType: 'explore',
       ),
       MissionItem(
         id: 'mission_3',
@@ -43,6 +45,7 @@ class MockMissionRepository implements MissionRepository {
         status: MissionStatus.notStarted,
         iconPath: AssetPaths.missionStory,
         actionLabel: 'Mulai',
+        activityType: 'story',
       ),
       MissionItem(
         id: 'mission_4',
@@ -54,6 +57,7 @@ class MockMissionRepository implements MissionRepository {
         status: MissionStatus.inProgress,
         iconPath: AssetPaths.missionPalette,
         actionLabel: 'Lanjut',
+        activityType: 'sketch_challenge',
       ),
     ];
   }

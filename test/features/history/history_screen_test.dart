@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:curator/core/constants/app_routes.dart';
-import 'package:curator/features/history/screens/history_screen.dart';
+import 'package:sketchoo/core/constants/app_routes.dart';
+import 'package:sketchoo/features/history/screens/history_screen.dart';
 
 void main() {
   testWidgets('menampilkan daftar karya grid ketika riwayat memiliki data', (
@@ -46,6 +46,60 @@ void main() {
     await tester.tap(find.byKey(const Key('history_tab_proses')));
     await tester.pumpAndSettle();
     expect(find.text('Belum ada karya, nih!'), findsOneWidget);
+  });
+
+  testWidgets('tablet memakai layout landscape dengan grid tiga kolom', (
+    tester,
+  ) async {
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+    tester.view.physicalSize = const Size(1024, 768);
+    tester.view.devicePixelRatio = 1;
+
+    await tester.pumpWidget(const MaterialApp(home: HistoryScreen()));
+    await tester.pumpAndSettle();
+
+    final greeting = tester.getRect(find.text('Hebat, Arka!'));
+    final filters = tester.getRect(find.byKey(const Key('history_tab_semua')));
+    expect(filters.top, greaterThan(greeting.bottom));
+
+    final cards = [
+      tester.getRect(find.byKey(const Key('history_card_matahari'))),
+      tester.getRect(find.byKey(const Key('history_card_mobil'))),
+      tester.getRect(find.byKey(const Key('history_card_kucing'))),
+    ];
+    expect(cards[1].left, greaterThan(cards[0].right));
+    expect(cards[2].left, greaterThan(cards[1].right));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('HP landscape menampilkan grid compact tanpa overflow', (
+    tester,
+  ) async {
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+    tester.view.devicePixelRatio = 1;
+
+    for (final size in [const Size(844, 390), const Size(915, 412)]) {
+      tester.view.physicalSize = size;
+      await tester.pumpWidget(const MaterialApp(home: HistoryScreen()));
+      await tester.pumpAndSettle();
+
+      final cards = [
+        tester.getRect(find.byKey(const Key('history_card_matahari'))),
+        tester.getRect(find.byKey(const Key('history_card_mobil'))),
+        tester.getRect(find.byKey(const Key('history_card_kucing'))),
+        tester.getRect(find.byKey(const Key('history_card_bunga'))),
+      ];
+      expect(cards[1].left, greaterThan(cards[0].right), reason: '$size');
+      expect(cards[2].left, greaterThan(cards[1].right), reason: '$size');
+      expect(cards[3].left, greaterThan(cards[2].right), reason: '$size');
+      expect(tester.takeException(), isNull, reason: '$size');
+    }
   });
 
   testWidgets('menampilkan empty state jika riwayat kosong', (tester) async {

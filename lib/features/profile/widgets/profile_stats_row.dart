@@ -9,12 +9,14 @@ class ProfileStatsRow extends StatelessWidget {
     required this.stars,
     required this.badges,
     this.onBadgesTap,
+    this.compact = false,
   });
 
   final int drawings;
   final int stars;
   final int badges;
   final VoidCallback? onBadgesTap;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -28,9 +30,10 @@ class ProfileStatsRow extends StatelessWidget {
             iconColor: const Color(0xFF20B879),
             value: drawings,
             label: 'Gambar',
+            compact: compact,
           ),
         ),
-        const SizedBox(width: 12),
+        SizedBox(width: compact ? 8 : 12),
         Expanded(
           child: ProfileStatCard(
             key: const Key('profile_stat_stars'),
@@ -39,9 +42,10 @@ class ProfileStatsRow extends StatelessWidget {
             iconColor: const Color(0xFFF2B51B),
             value: stars,
             label: 'Bintang',
+            compact: compact,
           ),
         ),
-        const SizedBox(width: 12),
+        SizedBox(width: compact ? 8 : 12),
         Expanded(
           child: ProfileStatCard(
             key: const Key('profile_stat_badges'),
@@ -50,6 +54,7 @@ class ProfileStatsRow extends StatelessWidget {
             iconColor: const Color(0xFF7042F5),
             value: badges,
             label: 'Badge',
+            compact: compact,
             onTap: onBadgesTap,
           ),
         ),
@@ -68,6 +73,7 @@ class ProfileStatCard extends StatelessWidget {
     this.icon,
     this.iconAsset,
     this.onTap,
+    this.compact = false,
   }) : assert(
          icon != null || iconAsset != null,
          'Sediakan icon atau iconAsset.',
@@ -80,14 +86,20 @@ class ProfileStatCard extends StatelessWidget {
   final int value;
   final String label;
   final VoidCallback? onTap;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
+    final radius = compact ? 18.0 : 24.0;
+    final iconCircleSize = compact ? 34.0 : 42.0;
     final card = Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 16),
+      padding: EdgeInsets.symmetric(
+        horizontal: compact ? 6 : 8,
+        vertical: compact ? 10 : 16,
+      ),
       decoration: BoxDecoration(
         color: const Color(0xCCFFFFFF),
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(radius),
         border: Border.all(color: const Color(0xE6FFFFFF), width: 1.2),
         boxShadow: const [
           BoxShadow(
@@ -101,8 +113,8 @@ class ProfileStatCard extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Container(
-            width: 42,
-            height: 42,
+            width: iconCircleSize,
+            height: iconCircleSize,
             decoration: BoxDecoration(
               color: iconBgColor,
               shape: BoxShape.circle,
@@ -110,19 +122,19 @@ class ProfileStatCard extends StatelessWidget {
             child: Center(
               child: iconAsset != null
                   ? Padding(
-                      padding: const EdgeInsets.all(6),
+                      padding: EdgeInsets.all(compact ? 5 : 6),
                       child: Image.asset(iconAsset!, fit: BoxFit.contain),
                     )
-                  : Icon(icon, size: 22, color: iconColor),
+                  : Icon(icon, size: compact ? 18 : 22, color: iconColor),
             ),
           ),
-          const SizedBox(height: 10),
+          SizedBox(height: compact ? 6 : 10),
           Text(
             '$value',
-            style: const TextStyle(
-              fontSize: 22,
+            style: TextStyle(
+              fontSize: compact ? 17 : 22,
               fontWeight: FontWeight.w900,
-              color: Color(0xFF19162F),
+              color: const Color(0xFF19162F),
             ),
           ),
           const SizedBox(height: 2),
@@ -131,10 +143,10 @@ class ProfileStatCard extends StatelessWidget {
             textAlign: TextAlign.center,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              fontSize: 12.5,
+            style: TextStyle(
+              fontSize: compact ? 11 : 12.5,
               fontWeight: FontWeight.w700,
-              color: Color(0xFF77758A),
+              color: const Color(0xFF77758A),
             ),
           ),
         ],
@@ -145,10 +157,10 @@ class ProfileStatCard extends StatelessWidget {
 
     return Material(
       color: Colors.transparent,
-      borderRadius: BorderRadius.circular(24),
+      borderRadius: BorderRadius.circular(radius),
       child: InkWell(
         key: const Key('profile_badges_button'),
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(radius),
         onTap: onTap,
         child: card,
       ),

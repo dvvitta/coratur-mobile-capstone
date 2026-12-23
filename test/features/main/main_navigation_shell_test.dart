@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:curator/core/constants/asset_paths.dart';
-import 'package:curator/features/main/screens/main_navigation_shell.dart';
-import 'package:curator/features/profile/models/profile_photo.dart';
+import 'package:sketchoo/core/constants/asset_paths.dart';
+import 'package:sketchoo/features/main/screens/main_navigation_shell.dart';
+import 'package:sketchoo/features/profile/models/profile_photo.dart';
 
 void main() {
   testWidgets(

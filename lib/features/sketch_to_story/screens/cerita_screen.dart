@@ -1,11 +1,12 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 
 import '../../../core/constants/asset_paths.dart';
+import '../../../core/responsive/app_layout_mode.dart';
 import '../../../core/services/tts_service.dart';
 import '../controllers/cerita_controller.dart';
 import '../models/cerita_model.dart';
+import '../services/story_sfx_service.dart';
+import '../widgets/animated_story_stage.dart';
 
 /// Halaman "Cerita dari Gambarmu".
 ///
@@ -30,19 +31,40 @@ class CeritaScreen extends StatefulWidget {
 class _CeritaScreenState extends State<CeritaScreen> {
   late final CeritaController _controller;
   final _tts = TtsService.instance;
+  final _sfx = StorySfxService();
 
   @override
   void initState() {
     super.initState();
     _controller = CeritaController(cerita: widget.cerita)
       ..onStartTts = _startTts
-      ..onStopTts = _stopTts;
+      ..onStopTts = _stopTts
+      ..onPlaySfx = _playSfx;
+  }
+
+  void _playSfx(StorySfxType sfx) {
+    _sfx.play(sfx);
   }
 
   // ── TTS handlers ─────────────────────────────────────────────────────────
 
   Future<void> _startTts() async {
-    await _tts.speak(_controller.fullTtsText);
+    final cerita = _controller.cerita;
+    if (cerita.judul.isNotEmpty) {
+      await _tts.speak(cerita.judul);
+      if (!mounted || !_controller.isPlaying) return;
+    }
+
+    for (var i = 0; i < cerita.scenes.length; i++) {
+      if (!mounted || !_controller.isPlaying) return;
+      _controller.selectScene(i);
+      await _tts.speak(cerita.scenes[i].teks);
+      if (!mounted || !_controller.isPlaying) return;
+    }
+
+    if (cerita.pesanMoral.isNotEmpty) {
+      await _tts.speak('Pesan moral: ${cerita.pesanMoral}');
+    }
     if (mounted) {
       _controller.onTtsCompleted();
     }
@@ -55,9 +77,11 @@ class _CeritaScreenState extends State<CeritaScreen> {
   @override
   void dispose() {
     _tts.stop();
+    _sfx.dispose();
     _controller
       ..onStartTts = null
       ..onStopTts = null
+      ..onPlaySfx = null
       ..dispose();
     super.dispose();
   }
@@ -69,7 +93,14 @@ class _CeritaScreenState extends State<CeritaScreen> {
       body: SafeArea(
         child: Column(
           children: [
-            _CeritaHeader(onBack: () => Navigator.of(context).pop()),
+            ListenableBuilder(
+              listenable: _controller,
+              builder: (context, _) => _CeritaHeader(
+                onBack: () => Navigator.of(context).pop(),
+                isSfxMuted: _controller.isSfxMuted,
+                onToggleSfx: _controller.toggleSfxMute,
+              ),
+            ),
             Expanded(
               child: ListenableBuilder(
                 listenable: _controller,
@@ -88,9 +119,15 @@ class _CeritaScreenState extends State<CeritaScreen> {
 // ─────────────────────────────────────────────────────────────────────────────
 
 class _CeritaHeader extends StatelessWidget {
-  const _CeritaHeader({required this.onBack});
+  const _CeritaHeader({
+    required this.onBack,
+    required this.isSfxMuted,
+    required this.onToggleSfx,
+  });
 
   final VoidCallback onBack;
+  final bool isSfxMuted;
+  final VoidCallback onToggleSfx;
 
   @override
   Widget build(BuildContext context) {
@@ -117,6 +154,20 @@ class _CeritaHeader extends StatelessWidget {
               ),
             ),
           ),
+          IconButton(
+            key: const Key('cerita_sfx_toggle_button'),
+            tooltip: isSfxMuted ? 'Nyalakan Efek Suara' : 'Matikan Efek Suara',
+            onPressed: onToggleSfx,
+            icon: Icon(
+              isSfxMuted
+                  ? Icons.music_off_rounded
+                  : Icons.music_note_rounded,
+              size: 24,
+              color: isSfxMuted
+                  ? const Color(0xFF9E9EB8)
+                  : const Color(0xFF7C4DFF),
+            ),
+          ),
         ],
       ),
     );
@@ -135,6 +186,62 @@ class _CeritaBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cerita = controller.cerita;
+    final landscape = resolveAppLayoutMode(MediaQuery.sizeOf(context))
+        .isLandscape;
+
+    if (landscape) {
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(28, 12, 28, 28),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              flex: 5,
+              child: SingleChildScrollView(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    AnimatedStoryStage(
+                      imageFile: cerita.imageFile,
+                      cutoutImageUrl: cerita.cutoutImageUrl,
+                      sceneTheme: controller.activeScene.sceneTheme,
+                      motionType: controller.activeScene.motionType,
+                      isPlaying: controller.isPlaying,
+                      sceneIndex: controller.activeSceneIndex,
+                      totalScenes: cerita.scenes.length,
+                      onCharacterTap: controller.tappedCharacter,
+                    ),
+                    const SizedBox(height: 16),
+                    _PesanMoralCard(pesanMoral: cerita.pesanMoral),
+                    const SizedBox(height: 20),
+                    _TtsButton(controller: controller, inline: true),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(width: 28),
+            Expanded(
+              flex: 6,
+              child: SingleChildScrollView(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _JudulSection(judul: cerita.judul),
+                    const SizedBox(height: 16),
+                    _ParagrafSection(
+                      paragraf: cerita.paragraf,
+                      activeIndex: controller.activeSceneIndex,
+                      onTapParagraf: controller.selectScene,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
     return Stack(
       children: [
         // Scrollable content
@@ -143,11 +250,24 @@ class _CeritaBody extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _HeroImage(imageFile: cerita.imageFile),
+              AnimatedStoryStage(
+                imageFile: cerita.imageFile,
+                cutoutImageUrl: cerita.cutoutImageUrl,
+                sceneTheme: controller.activeScene.sceneTheme,
+                motionType: controller.activeScene.motionType,
+                isPlaying: controller.isPlaying,
+                sceneIndex: controller.activeSceneIndex,
+                totalScenes: cerita.scenes.length,
+                onCharacterTap: controller.tappedCharacter,
+              ),
               const SizedBox(height: 24),
               _JudulSection(judul: cerita.judul),
               const SizedBox(height: 16),
-              _ParagrafSection(paragraf: cerita.paragraf),
+              _ParagrafSection(
+                paragraf: cerita.paragraf,
+                activeIndex: controller.activeSceneIndex,
+                onTapParagraf: controller.selectScene,
+              ),
               const SizedBox(height: 24),
               _PesanMoralCard(pesanMoral: cerita.pesanMoral),
               const SizedBox(height: 8),
@@ -165,54 +285,6 @@ class _CeritaBody extends StatelessWidget {
     );
   }
 }
-
-// ─────────────────────────────────────────────────────────────────────────────
-// _HeroImage — gambar hasil upload user dengan rounded corners
-// ─────────────────────────────────────────────────────────────────────────────
-
-class _HeroImage extends StatelessWidget {
-  const _HeroImage({required this.imageFile});
-
-  final File imageFile;
-
-  @override
-  Widget build(BuildContext context) {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(20),
-      child: AspectRatio(aspectRatio: 16 / 9, child: _imageWidget()),
-    );
-  }
-
-  Widget _imageWidget() {
-    // Jika file dummy/kosong (preview mode), tampilkan placeholder
-    if (imageFile.path.isEmpty || !imageFile.existsSync()) {
-      return Container(
-        color: const Color(0xFFF0EEFF),
-        child: const Center(
-          child: Icon(Icons.image_rounded, size: 64, color: Color(0xFFDDD5FF)),
-        ),
-      );
-    }
-    return Image.file(
-      imageFile,
-      fit: BoxFit.cover,
-      errorBuilder: (context, error, _) => Container(
-        color: const Color(0xFFF0EEFF),
-        child: const Center(
-          child: Icon(
-            Icons.broken_image_rounded,
-            size: 64,
-            color: Color(0xFFDDD5FF),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// _JudulSection — judul cerita bold
-// ─────────────────────────────────────────────────────────────────────────────
 
 class _JudulSection extends StatelessWidget {
   const _JudulSection({required this.judul});
@@ -234,36 +306,58 @@ class _JudulSection extends StatelessWidget {
   }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// _ParagrafSection — paragraf isi cerita
-// ─────────────────────────────────────────────────────────────────────────────
-
 class _ParagrafSection extends StatelessWidget {
-  const _ParagrafSection({required this.paragraf});
+  const _ParagrafSection({
+    required this.paragraf,
+    required this.activeIndex,
+    required this.onTapParagraf,
+  });
 
   final List<String> paragraf;
+  final int activeIndex;
+  final ValueChanged<int> onTapParagraf;
 
   @override
   Widget build(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
-      children: paragraf
-          .map(
-            (p) => Padding(
-              padding: const EdgeInsets.only(bottom: 14),
+      children: List.generate(paragraf.length, (index) {
+        final isActive = index == activeIndex;
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: InkWell(
+            onTap: () => onTapParagraf(index),
+            borderRadius: BorderRadius.circular(14),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 220),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              decoration: BoxDecoration(
+                color: isActive
+                    ? const Color(0xFFF5F3FF)
+                    : Colors.transparent,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(
+                  color: isActive
+                      ? const Color(0xFFD9CCFF)
+                      : Colors.transparent,
+                ),
+              ),
               child: Text(
-                p,
-                style: const TextStyle(
+                paragraf[index],
+                style: TextStyle(
                   fontSize: 14,
-                  fontWeight: FontWeight.w400,
-                  color: Color(0xFF3D3D5C),
+                  fontWeight: isActive ? FontWeight.w500 : FontWeight.w400,
+                  color: isActive
+                      ? const Color(0xFF1A1A2E)
+                      : const Color(0xFF3D3D5C),
                   height: 1.65,
                   fontFamily: 'Poppins',
                 ),
               ),
             ),
-          )
-          .toList(),
+          ),
+        );
+      }),
     );
   }
 }
@@ -345,12 +439,69 @@ class _PesanMoralCard extends StatelessWidget {
 // ─────────────────────────────────────────────────────────────────────────────
 
 class _TtsButton extends StatelessWidget {
-  const _TtsButton({required this.controller});
+  const _TtsButton({required this.controller, this.inline = false});
 
   final CeritaController controller;
+  final bool inline;
 
   @override
   Widget build(BuildContext context) {
+    final button = SizedBox(
+      width: double.infinity,
+      height: 56,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(28),
+          gradient: controller.isPlaying
+              ? const LinearGradient(
+                  colors: [Color(0xFF9C6FFF), Color(0xFF7C4DFF)],
+                )
+              : const LinearGradient(
+                  colors: [Color(0xFF7C4DFF), Color(0xFF9C70FF)],
+                ),
+          boxShadow: [
+            BoxShadow(
+              color: const Color(0xFF7C4DFF).withValues(alpha: 0.38),
+              blurRadius: 18,
+              offset: const Offset(0, 6),
+            ),
+          ],
+        ),
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: controller.tappedMulaiSekarang,
+            borderRadius: BorderRadius.circular(28),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  controller.isPlaying
+                      ? Icons.stop_rounded
+                      : Icons.volume_up_rounded,
+                  color: Colors.white,
+                  size: 22,
+                ),
+                const SizedBox(width: 10),
+                Text(
+                  controller.isPlaying ? 'Hentikan' : 'Mulai Sekarang',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                    fontFamily: 'Poppins',
+                    letterSpacing: 0.3,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+
+    if (inline) return button;
+
     return Container(
       // Fade gradient di belakang tombol agar tidak terpotong abrupt
       decoration: BoxDecoration(
@@ -366,59 +517,7 @@ class _TtsButton extends StatelessWidget {
         ),
       ),
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
-      child: SizedBox(
-        width: double.infinity,
-        height: 56,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(28),
-            gradient: controller.isPlaying
-                ? const LinearGradient(
-                    colors: [Color(0xFF9C6FFF), Color(0xFF7C4DFF)],
-                  )
-                : const LinearGradient(
-                    colors: [Color(0xFF7C4DFF), Color(0xFF9C70FF)],
-                  ),
-            boxShadow: [
-              BoxShadow(
-                color: const Color(0xFF7C4DFF).withValues(alpha: 0.38),
-                blurRadius: 18,
-                offset: const Offset(0, 6),
-              ),
-            ],
-          ),
-          child: Material(
-            color: Colors.transparent,
-            child: InkWell(
-              onTap: controller.tappedMulaiSekarang,
-              borderRadius: BorderRadius.circular(28),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(
-                    controller.isPlaying
-                        ? Icons.stop_rounded
-                        : Icons.volume_up_rounded,
-                    color: Colors.white,
-                    size: 22,
-                  ),
-                  const SizedBox(width: 10),
-                  Text(
-                    controller.isPlaying ? 'Hentikan' : 'Mulai Sekarang',
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                      fontFamily: 'Poppins',
-                      letterSpacing: 0.3,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
+      child: button,
     );
   }
 }

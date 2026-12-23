@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:curator/core/errors/app_failure.dart';
-import 'package:curator/features/missions/models/mission_item.dart';
-import 'package:curator/features/missions/repositories/mission_repository.dart';
-import 'package:curator/features/missions/screens/missions_screen.dart';
+import 'package:sketchoo/core/errors/app_failure.dart';
+import 'package:sketchoo/features/missions/models/mission_item.dart';
+import 'package:sketchoo/features/missions/repositories/mission_repository.dart';
+import 'package:sketchoo/features/missions/screens/missions_screen.dart';
 
 class _StubMissionRepository implements MissionRepository {
   _StubMissionRepository(this.responses);
@@ -109,6 +109,83 @@ void main() {
     expect(repo.calls, 2);
     expect(find.text('Menggambar apel merah'), findsOneWidget);
     expect(find.byKey(const Key('missions_error')), findsNothing);
+  });
+
+  testWidgets('layout landscape memakai grid misi dan sidebar progres', (
+    tester,
+  ) async {
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+    tester.view.physicalSize = const Size(1024, 768);
+    tester.view.devicePixelRatio = 1;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: MissionsScreen(repository: _StubMissionRepository([_missions])),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      find.byKey(const Key('missions_tablet_landscape_layout')),
+      findsOneWidget,
+    );
+    expect(
+      find.text('Selesaikan misi hari ini dan kumpulkan bintang!'),
+      findsOneWidget,
+    );
+    expect(find.text('1 dari 2 misi selesai'), findsOneWidget);
+    expect(find.text('Selesaikan semua misi'), findsOneWidget);
+
+    // Dua kartu misi tampil berdampingan dalam grid.
+    final first = tester.getRect(find.byKey(const Key('mission_item_m1')));
+    final second = tester.getRect(find.byKey(const Key('mission_item_m2')));
+    expect(second.left, greaterThan(first.right));
+    expect((first.top - second.top).abs(), lessThan(2));
+
+    // Ringkasan progres berada di sidebar kanan.
+    final progress = tester.getRect(find.text('1 dari 2 misi selesai'));
+    expect(progress.left, greaterThan(second.right));
+
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('ponsel landscape memakai layout HP landscape', (tester) async {
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+    tester.view.devicePixelRatio = 1;
+
+    for (final size in [const Size(915, 412), const Size(800, 360)]) {
+      tester.view.physicalSize = size;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: MissionsScreen(repository: _StubMissionRepository([_missions])),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const Key('missions_phone_landscape_layout')),
+        findsOneWidget,
+        reason: '$size',
+      );
+      expect(
+        find.text('Selesaikan misi hari ini dan kumpulkan bintang!'),
+        findsOneWidget,
+        reason: '$size',
+      );
+      expect(
+        find.byKey(const Key('mission_item_m1')),
+        findsOneWidget,
+        reason: '$size',
+      );
+      expect(tester.takeException(), isNull, reason: '$size');
+    }
   });
 
   testWidgets('sesi berakhir menawarkan tombol masuk lagi', (tester) async {

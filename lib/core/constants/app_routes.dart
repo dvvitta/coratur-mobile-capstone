@@ -8,14 +8,17 @@ abstract final class AppRoutes {
   static const verifyResetCode = '/verify-reset-code';
   static const verifyEmail = '/verify-email';
   static const home = '/home';
+  static const notifications = '/notifications';
   static const missions = '/missions';
   static const sketchChallenge = '/sketch-challenge';
   static const sketchChallengeLevels = '/sketch-challenge-levels';
   static const jelajahCilik = '/jelajah-cilik';
+  static const jelajahStageLevels = '/jelajah-cilik/stages';
   static const hitungHewan = '/jelajah-cilik/hitung-hewan';
   static const kenaliHuruf = '/jelajah-cilik/kenali-huruf';
   static const ttsVoiceDebug = '/debug/tts-voice';
   static const sketchToStory = '/sketch-to-story';
+  static const canvasSketchToStory = '/sketch-to-story/canvas';
   static const uploadGambar = '/sketch-to-story/upload';
   static const memprosesGambar = '/sketch-to-story/memproses';
   static const hasilSketchToStory = '/sketch-to-story/hasil';
@@ -23,6 +26,8 @@ abstract final class AppRoutes {
   static const leaderboard = '/leaderboard';
   static const history = '/history';
   static const profile = '/profile';
+  static const help = '/help';
   static const badges = '/badges';
   static const teacher = '/teacher';
+  static const previewSketchResult = '/preview/sketch-result';
 }

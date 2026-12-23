@@ -1,7 +1,49 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/constants/breakpoints.dart';
+
+/// Menampilkan popup kode kelas.
+///
+/// - Layar < 600px: bottom sheet dari bawah.
+/// - Layar >= 600px: modal di tengah layar agar tidak membentang selebar
+///   tablet di landscape.
+Future<String?> showClassroomCodeSheet(BuildContext context) {
+  final size = MediaQuery.sizeOf(context);
+  if (size.width >= Breakpoints.compact) {
+    final isShort = size.height < 520;
+    return showDialog<String>(
+      context: context,
+      useRootNavigator: false,
+      barrierColor: Colors.black.withValues(alpha: 0.35),
+      builder: (_) => Dialog(
+        backgroundColor: Colors.transparent,
+        insetPadding: EdgeInsets.symmetric(
+          horizontal: 24,
+          vertical: isShort ? 12 : 24,
+        ),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: isShort ? 440 : 520),
+          child: const ClassroomCodeSheet(asDialog: true),
+        ),
+      ),
+    );
+  }
+
+  return showModalBottomSheet<String>(
+    context: context,
+    useRootNavigator: false,
+    isScrollControlled: true,
+    backgroundColor: Colors.transparent,
+    barrierColor: Colors.black.withValues(alpha: 0.35),
+    builder: (_) => const ClassroomCodeSheet(),
+  );
+}
+
 class ClassroomCodeSheet extends StatefulWidget {
-  const ClassroomCodeSheet({super.key});
+  const ClassroomCodeSheet({super.key, this.asDialog = false});
+
+  /// True saat ditampilkan sebagai modal di tengah layar (tablet/landscape).
+  final bool asDialog;
 
   @override
   State<ClassroomCodeSheet> createState() => _ClassroomCodeSheetState();
@@ -39,18 +81,15 @@ class _ClassroomCodeSheetState extends State<ClassroomCodeSheet> {
   @override
   Widget build(BuildContext context) {
     final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
+    final screenHeight = MediaQuery.sizeOf(context).height;
+    final compact = widget.asDialog && screenHeight < 520;
     final text = _controller.text;
 
-    return Container(
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
-      ),
-      padding: EdgeInsets.fromLTRB(20, 12, 20, 24 + bottomInset),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
+    final content = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (!widget.asDialog) ...[
           Center(
             child: Container(
               width: 44,
@@ -62,6 +101,75 @@ class _ClassroomCodeSheetState extends State<ClassroomCodeSheet> {
             ),
           ),
           const SizedBox(height: 8),
+        ],
+        if (compact) ...[
+          Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: const BoxDecoration(
+                  color: Color(0xFFFEF3C7),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.people_outline_rounded,
+                  size: 20,
+                  color: Color(0xFFB45309),
+                ),
+              ),
+              const SizedBox(width: 12),
+              const Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Masukkan Kode Kelas',
+                      style: TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w900,
+                        color: Color(0xFF1E1B4B),
+                        letterSpacing: -0.4,
+                      ),
+                    ),
+                    SizedBox(height: 2),
+                    Text(
+                      'Minta kode dari gurumu ya!',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: Color(0xFF736A8C),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Material(
+                color: Colors.transparent,
+                shape: const CircleBorder(),
+                child: InkWell(
+                  key: const Key('classroom_close_button'),
+                  customBorder: const CircleBorder(),
+                  onTap: () => Navigator.of(context).pop(),
+                  child: Container(
+                    width: 32,
+                    height: 32,
+                    decoration: const BoxDecoration(
+                      color: Color(0xFFF3EFFE),
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(
+                      Icons.close_rounded,
+                      size: 18,
+                      color: Color(0xFF2B1E70),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+        ] else ...[
           Row(
             mainAxisAlignment: MainAxisAlignment.end,
             children: [
@@ -126,104 +234,148 @@ class _ClassroomCodeSheetState extends State<ClassroomCodeSheet> {
             ),
           ),
           const SizedBox(height: 24),
-          GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: () => _focusNode.requestFocus(),
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                Opacity(
-                  opacity: 0,
-                  child: TextField(
-                    key: const Key('classroom_code_input'),
-                    controller: _controller,
-                    focusNode: _focusNode,
-                    keyboardType: TextInputType.text,
-                    textCapitalization: TextCapitalization.characters,
-                    maxLength: _codeLength,
-                    autofocus: true,
-                    decoration: const InputDecoration(
-                      counterText: '',
-                      border: InputBorder.none,
-                    ),
-                  ),
-                ),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: List.generate(_codeLength, (index) {
-                    final isFilled = index < text.length;
-                    final isCurrent =
-                        index == text.length && _focusNode.hasFocus;
-                    final char = isFilled ? text[index] : '';
-
-                    return _buildPinBox(
-                      char: char,
-                      isFilled: isFilled,
-                      isCurrent: isCurrent,
-                    );
-                  }),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 20),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-            decoration: BoxDecoration(
-              color: const Color(0xFFF3EFFE),
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: const Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                Icon(
-                  Icons.visibility_outlined,
-                  size: 22,
-                  color: Color(0xFF6C42F5),
-                ),
-                SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    'Gurumu bisa melihat gambar dan bintangmu\nuntuk membantu belajarmu.',
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w600,
-                      color: Color(0xFF4C3B78),
-                      height: 1.35,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 20),
-          SizedBox(
-            height: 52,
-            child: FilledButton(
-              key: const Key('classroom_join_button'),
-              onPressed: _isComplete ? _onJoin : null,
-              style: FilledButton.styleFrom(
-                backgroundColor: _isComplete
-                    ? const Color(0xFF6C42F5)
-                    : const Color(0xFFDDD6FE),
-                disabledBackgroundColor: const Color(0xFFDDD6FE),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                elevation: 0,
-              ),
-              child: Text(
-                'Gabung Kelas',
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w800,
-                  color: _isComplete ? Colors.white : const Color(0xFF7C3AED),
-                ),
-              ),
-            ),
-          ),
         ],
+        GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => _focusNode.requestFocus(),
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              Opacity(
+                opacity: 0,
+                child: TextField(
+                  key: const Key('classroom_code_input'),
+                  controller: _controller,
+                  focusNode: _focusNode,
+                  keyboardType: TextInputType.text,
+                  textCapitalization: TextCapitalization.characters,
+                  maxLength: _codeLength,
+                  autofocus: true,
+                  decoration: const InputDecoration(
+                    counterText: '',
+                    border: InputBorder.none,
+                  ),
+                ),
+              ),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: List.generate(_codeLength, (index) {
+                  final isFilled = index < text.length;
+                  final isCurrent = index == text.length && _focusNode.hasFocus;
+                  final char = isFilled ? text[index] : '';
+
+                  return _buildPinBox(
+                    char: char,
+                    isFilled: isFilled,
+                    isCurrent: isCurrent,
+                    compact: compact,
+                  );
+                }),
+              ),
+            ],
+          ),
+        ),
+        SizedBox(height: compact ? 12 : 20),
+        Container(
+          padding: EdgeInsets.symmetric(
+            horizontal: compact ? 12 : 16,
+            vertical: compact ? 10 : 14,
+          ),
+          decoration: BoxDecoration(
+            color: const Color(0xFFF3EFFE),
+            borderRadius: BorderRadius.circular(16),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Icon(
+                Icons.visibility_outlined,
+                size: compact ? 18 : 22,
+                color: const Color(0xFF6C42F5),
+              ),
+              SizedBox(width: compact ? 10 : 12),
+              Expanded(
+                child: Text(
+                  'Gurumu bisa melihat gambar dan bintangmu\nuntuk membantu belajarmu.',
+                  style: TextStyle(
+                    fontSize: compact ? 11.5 : 12.5,
+                    fontWeight: FontWeight.w600,
+                    color: const Color(0xFF4C3B78),
+                    height: 1.35,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        SizedBox(height: compact ? 14 : 20),
+        SizedBox(
+          height: compact ? 44 : 52,
+          child: FilledButton(
+            key: const Key('classroom_join_button'),
+            onPressed: _isComplete ? _onJoin : null,
+            style: FilledButton.styleFrom(
+              backgroundColor: _isComplete
+                  ? const Color(0xFF6C42F5)
+                  : const Color(0xFFDDD6FE),
+              disabledBackgroundColor: const Color(0xFFDDD6FE),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(compact ? 14 : 16),
+              ),
+              elevation: 0,
+            ),
+            child: Text(
+              'Gabung Kelas',
+              style: TextStyle(
+                fontSize: compact ? 14.5 : 16,
+                fontWeight: FontWeight.w800,
+                color: _isComplete ? Colors.white : const Color(0xFF7C3AED),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+
+    if (widget.asDialog) {
+      final maxHeight = screenHeight * (compact ? 0.92 : 0.86);
+      return ConstrainedBox(
+        key: const Key('classroom_sheet_root'),
+        constraints: BoxConstraints(maxHeight: maxHeight),
+        child: Container(
+          clipBehavior: Clip.antiAlias,
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(compact ? 24 : 32),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x332B2160),
+                blurRadius: 40,
+                offset: Offset(0, 16),
+              ),
+            ],
+          ),
+          child: SingleChildScrollView(
+            padding: EdgeInsets.fromLTRB(
+              compact ? 20 : 24,
+              compact ? 12 : 16,
+              compact ? 20 : 24,
+              (compact ? 16 : 24) + bottomInset,
+            ),
+            child: content,
+          ),
+        ),
+      );
+    }
+
+    return Container(
+      key: const Key('classroom_sheet_root'),
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
       ),
+      padding: EdgeInsets.fromLTRB(20, 12, 20, 24 + bottomInset),
+      child: content,
     );
   }
 
@@ -231,10 +383,11 @@ class _ClassroomCodeSheetState extends State<ClassroomCodeSheet> {
     required String char,
     required bool isFilled,
     required bool isCurrent,
+    bool compact = false,
   }) {
     return SizedBox(
-      width: 48,
-      height: 62,
+      width: compact ? 42 : 48,
+      height: compact ? 50 : 62,
       child: CustomPaint(
         painter: isFilled || isCurrent
             ? null

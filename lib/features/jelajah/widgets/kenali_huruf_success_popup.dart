@@ -14,9 +14,11 @@ class KenaliHurufSuccessPopup extends StatelessWidget {
   Widget build(BuildContext context) => ColoredBox(
     color: const Color(0x88000000),
     child: Center(
-      child: Container(
-        margin: EdgeInsets.all(28 * scale),
-        padding: EdgeInsets.all(22 * scale),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 380),
+        child: Container(
+          margin: EdgeInsets.all(20 * scale),
+          padding: EdgeInsets.all(20 * scale),
         decoration: BoxDecoration(
           color: const Color(0xFFF4F2E7),
           borderRadius: BorderRadius.circular(30 * scale),
@@ -75,6 +77,7 @@ class KenaliHurufSuccessPopup extends StatelessWidget {
               ),
             ),
           ],
+        ),
         ),
       ),
     ),

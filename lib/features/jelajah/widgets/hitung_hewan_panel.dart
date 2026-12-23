@@ -13,6 +13,8 @@ class HitungHewanPanel extends StatelessWidget {
     required this.wrongValue,
     required this.shakeController,
     required this.onSelect,
+    this.inline = false,
+    this.maxWidth,
   });
 
   final HitungHewanDesignLayout layout;
@@ -21,20 +23,24 @@ class HitungHewanPanel extends StatelessWidget {
   final int? wrongValue;
   final AnimationController shakeController;
   final ValueChanged<int> onSelect;
+  final bool inline;
+  final double? maxWidth;
 
   @override
   Widget build(BuildContext context) {
+    final availableWidth = maxWidth ?? (layout.size.width - 8);
     final panelScale = math.max(
       0.0,
-      math.min(layout.scale, (layout.size.width - 8) / 391),
+      math.min(
+        inline ? 1.0 : layout.scale,
+        availableWidth / 391,
+      ),
     );
     final panelWidth = 391 * panelScale;
     final panelHeight = 201 * panelScale;
     final top = layout.topOf(617);
 
-    return Positioned(
-      left: layout.centerX - panelWidth / 2,
-      top: top,
+    final panel = SizedBox(
       width: panelWidth,
       height: panelHeight,
       child: AnimatedBuilder(
@@ -101,6 +107,13 @@ class HitungHewanPanel extends StatelessWidget {
           ],
         ),
       ),
+    );
+
+    if (inline) return panel;
+    return Positioned(
+      left: layout.centerX - panelWidth / 2,
+      top: top,
+      child: panel,
     );
   }
 }

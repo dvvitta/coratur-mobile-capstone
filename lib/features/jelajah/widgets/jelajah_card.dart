@@ -7,24 +7,29 @@ class JelajahCard extends StatelessWidget {
     super.key,
     required this.item,
     required this.onTap,
+    this.compact = false,
+    this.progressLabel,
   });
 
   final JelajahItem item;
   final VoidCallback onTap;
+  final bool compact;
+  final String? progressLabel;
 
   @override
   Widget build(BuildContext context) {
+    final radius = compact ? 16.0 : 22.0;
     return Material(
       color: Colors.transparent,
       child: InkWell(
         key: Key('jelajah_card_${item.id}'),
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(radius),
         onTap: onTap,
         child: Container(
-          padding: const EdgeInsets.all(10),
+          padding: EdgeInsets.all(compact ? 8 : 10),
           decoration: BoxDecoration(
             color: Colors.white,
-            borderRadius: BorderRadius.circular(22),
+            borderRadius: BorderRadius.circular(radius),
             border: Border.all(color: const Color(0xFFEDEDF8), width: 1),
             boxShadow: const [
               BoxShadow(
@@ -38,15 +43,15 @@ class JelajahCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               _buildThumbnail(item),
-              const SizedBox(height: 9),
+              SizedBox(height: compact ? 6 : 9),
               Text(
                 item.title,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontSize: 15,
+                style: TextStyle(
+                  fontSize: compact ? 13 : 15,
                   fontWeight: FontWeight.w900,
-                  color: Color(0xFF5A48B5),
+                  color: const Color(0xFF5A48B5),
                   height: 1.15,
                   letterSpacing: -0.3,
                 ),
@@ -56,15 +61,15 @@ class JelajahCard extends StatelessWidget {
                 item.description,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontSize: 10.5,
+                style: TextStyle(
+                  fontSize: compact ? 10 : 10.5,
                   fontWeight: FontWeight.w600,
-                  color: Color(0xFFA79EE3),
+                  color: const Color(0xFFA79EE3),
                   height: 1.35,
                 ),
               ),
-              const SizedBox(height: 8),
-              _buildLevelPill(item.levelLabel),
+              SizedBox(height: compact ? 5 : 8),
+              _buildLevelPill(progressLabel ?? item.levelLabel),
             ],
           ),
         ),
@@ -76,13 +81,13 @@ class JelajahCard extends StatelessWidget {
     final category = item.category;
 
     return AspectRatio(
-      aspectRatio: 1.62,
+      aspectRatio: compact ? 1.85 : 1.62,
       child: Stack(
         clipBehavior: Clip.none,
         children: [
           Positioned.fill(
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(compact ? 12 : 16),
               child: item.imageAssetPath != null
                   ? Image.asset(item.imageAssetPath!, fit: BoxFit.cover)
                   : DecoratedBox(

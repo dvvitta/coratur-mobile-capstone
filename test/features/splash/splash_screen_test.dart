@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:curator/core/constants/app_routes.dart';
-import 'package:curator/core/constants/asset_paths.dart';
-import 'package:curator/features/onboarding/screens/onboarding_screen.dart';
-import 'package:curator/features/splash/screens/splash_screen.dart';
+import 'package:sketchoo/core/constants/app_routes.dart';
+import 'package:sketchoo/core/constants/asset_paths.dart';
+import 'package:sketchoo/features/onboarding/screens/onboarding_screen.dart';
+import 'package:sketchoo/features/splash/screens/splash_screen.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -68,7 +68,7 @@ void main() {
     await tester.pump();
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('Yuk, Mulai dengan'), findsOneWidget);
+    expect(find.textContaining('Halo, Teman Kecil!'), findsOneWidget);
     expect(find.text('Lewati'), findsOneWidget);
     expect(find.byKey(const Key('splash_logo')), findsNothing);
   });

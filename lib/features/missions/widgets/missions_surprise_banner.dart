@@ -1,33 +1,38 @@
 import 'package:flutter/material.dart';
 
 class MissionsSurpriseBanner extends StatelessWidget {
-  const MissionsSurpriseBanner({super.key});
+  const MissionsSurpriseBanner({super.key, this.compact = false});
+
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
+    final boxSize = compact ? 36.0 : 48.0;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+      padding: compact
+          ? const EdgeInsets.symmetric(horizontal: 12, vertical: 10)
+          : const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
       decoration: BoxDecoration(
         color: const Color(0xFF1A1248),
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(compact ? 16 : 22),
       ),
       child: Row(
         children: [
           Container(
-            width: 48,
-            height: 48,
+            width: boxSize,
+            height: boxSize,
             decoration: BoxDecoration(
               color: const Color(0xFF2C2266),
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(compact ? 10 : 14),
             ),
-            child: const Icon(
+            child: Icon(
               Icons.card_giftcard_rounded,
-              color: Color(0xFFFFB020),
-              size: 26,
+              color: const Color(0xFFFFB020),
+              size: compact ? 20 : 26,
             ),
           ),
-          const SizedBox(width: 14),
-          const Expanded(
+          SizedBox(width: compact ? 10 : 14),
+          Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
@@ -35,18 +40,18 @@ class MissionsSurpriseBanner extends StatelessWidget {
                 Text(
                   'Selesaikan semua misi',
                   style: TextStyle(
-                    fontSize: 14,
+                    fontSize: compact ? 12.5 : 14,
                     fontWeight: FontWeight.w800,
                     color: Colors.white,
                   ),
                 ),
-                SizedBox(height: 2),
+                const SizedBox(height: 2),
                 Text(
                   'untuk buka kejutan hari ini!',
                   style: TextStyle(
-                    fontSize: 12,
+                    fontSize: compact ? 11 : 12,
                     fontWeight: FontWeight.w500,
-                    color: Color(0xFF948BB8),
+                    color: const Color(0xFF948BB8),
                   ),
                 ),
               ],

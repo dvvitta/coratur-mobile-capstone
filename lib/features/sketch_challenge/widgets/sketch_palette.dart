@@ -8,6 +8,28 @@ class SketchPalette extends StatelessWidget {
     required this.onColorSelected,
   });
 
+  /// Palet warna standar yang dipakai di Sketch Challenge & Sketch to Story.
+  static const List<Color> defaultColors = [
+    Color(0xFF7C4DFF), // Purple
+    Color(0xFFB044F5), // Violet
+    Color(0xFFF472B6), // Pink
+    Color(0xFFEF4444), // Red
+    Color(0xFFF97316), // Orange
+    Color(0xFFFACC15), // Yellow
+    Color(0xFFA3E635), // Lime
+    Color(0xFF34D399), // Mint
+    Color(0xFF14B8A6), // Teal
+    Color(0xFF22D3EE), // Cyan
+    Color(0xFF3B82F6), // Blue
+    Color(0xFF2563EB), // Dark blue
+    Color(0xFF64748B), // Slate
+    Color(0xFF1F2937), // Charcoal
+    Color(0xFF92400E), // Brown
+    Color(0xFFF9A8D4), // Light pink
+    Color(0xFFFDE68A), // Light yellow
+    Color(0xFFBBF7D0), // Light green
+  ];
+
   final List<Color> colors;
   final Color selectedColor;
   final ValueChanged<Color> onColorSelected;

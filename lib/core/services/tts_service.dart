@@ -1,5 +1,12 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_tts/flutter_tts.dart';
+import 'package:http/http.dart' as http;
 
 enum TtsStatus { idle, speaking, stopped, error }
 
@@ -29,6 +36,8 @@ class TtsService extends ChangeNotifier {
   static final TtsService instance = TtsService._();
 
   final FlutterTts _tts = FlutterTts();
+  final AudioPlayer _audioPlayer = AudioPlayer();
+  Completer<void>? _audioCompleter;
   TtsStatus _status = TtsStatus.idle;
   String? _locale;
   Map<String, String>? _selectedVoice;
@@ -105,16 +114,24 @@ class TtsService extends ChangeNotifier {
       } else if (voices.isEmpty) {
         debugPrint('[TTS] no Indonesian voice found; using engine default');
       } else {
+        final network = voices.where((voice) {
+          final name = '${voice['name']} ${voice['variant']}'.toLowerCase();
+          return name.contains('network');
+        }).toList();
         final local = voices.where((voice) {
           final name = '${voice['name']} ${voice['variant']}'.toLowerCase();
           return name.contains('local');
         }).toList();
-        final candidates = local.isNotEmpty ? local : voices;
+        final candidates = network.isNotEmpty
+            ? network
+            : (local.isNotEmpty ? local : voices);
         _selectedVoice = candidates.first;
         final voiceResult = await _tts.setVoice(_selectedVoice!);
+        final kind = network.isNotEmpty
+            ? 'network'
+            : (local.isNotEmpty ? 'local' : 'available');
         debugPrint(
-          '[TTS] selected ${local.isNotEmpty ? 'local' : 'available'} voice='
-          '$_selectedVoice result=$voiceResult',
+          '[TTS] selected $kind voice=$_selectedVoice result=$voiceResult',
         );
       }
 
@@ -224,6 +241,113 @@ class TtsService extends ChangeNotifier {
   }
   */
 
+  String? _readEnv(String key) {
+    if (!dotenv.isInitialized) return null;
+    final value = dotenv.env[key]?.trim();
+    return (value == null || value.isEmpty) ? null : value;
+  }
+
+  Future<void> _stopAudioPlayer() async {
+    final completer = _audioCompleter;
+    _audioCompleter = null;
+    if (completer != null && !completer.isCompleted) {
+      completer.complete();
+    }
+    try {
+      await _audioPlayer.stop();
+    } catch (error) {
+      debugPrint('[TTS] audioPlayer stop error: $error');
+    }
+  }
+
+  /// Returns `true` if spoken via ElevenLabs, `false` if aborted/cancelled,
+  /// or `null` if unconfigured/failed so caller can fall back to `flutter_tts`.
+  Future<bool?> _speakWithElevenLabs(String text, int request) async {
+    final apiKey = _readEnv('ELEVENLABS_API_KEY');
+    final voiceId = _readEnv('ELEVENLABS_VOICE_ID');
+    if (apiKey == null || voiceId == null) return null;
+
+    try {
+      final uri = Uri.parse(
+        'https://api.elevenlabs.io/v1/text-to-speech/$voiceId',
+      );
+      final response = await http.post(
+        uri,
+        headers: {
+          'xi-api-key': apiKey,
+          'Content-Type': 'application/json',
+          'Accept': 'audio/mpeg',
+        },
+        body: jsonEncode({
+          'text': text,
+          'model_id': 'eleven_multilingual_v2',
+          'voice_settings': {
+            'stability': 0.5,
+            'similarity_boost': 0.75,
+            'style': 0.0,
+            'speed': 0.9,
+            'use_speaker_boost': true,
+          },
+        }),
+      );
+      if (request != _requestId) return false;
+      if (response.statusCode != 200 || response.bodyBytes.isEmpty) {
+        debugPrint(
+          '[TTS] ElevenLabs failed status=${response.statusCode}; '
+          'falling back to flutter_tts',
+        );
+        return null;
+      }
+
+      await _stopAudioPlayer();
+      if (request != _requestId) return false;
+
+      final completer = Completer<void>();
+      _audioCompleter = completer;
+      StreamSubscription<void>? sub;
+      sub = _audioPlayer.onPlayerComplete.listen((_) {
+        if (!completer.isCompleted) completer.complete();
+      });
+
+      File? tempFile;
+      try {
+        final Source source;
+        if (kIsWeb) {
+          source = BytesSource(response.bodyBytes, mimeType: 'audio/mpeg');
+        } else {
+          tempFile = File(
+            '${Directory.systemTemp.path}/elevenlabs_tts_$request.mp3',
+          );
+          await tempFile.writeAsBytes(response.bodyBytes, flush: true);
+          if (request != _requestId) return false;
+          source = DeviceFileSource(tempFile.path);
+        }
+        await _audioPlayer.play(source);
+        if (request != _requestId) return false;
+        _setStatus(TtsStatus.speaking);
+        await completer.future;
+      } finally {
+        await sub.cancel();
+        if (tempFile != null && await tempFile.exists()) {
+          unawaited(tempFile.delete().catchError((_) => tempFile!));
+        }
+      }
+
+      if (_audioCompleter == completer) {
+        _audioCompleter = null;
+      }
+      if (request == _requestId && _status == TtsStatus.speaking) {
+        _setStatus(TtsStatus.idle);
+      }
+      return true;
+    } catch (error) {
+      debugPrint(
+        '[TTS] ElevenLabs error=$error; falling back to flutter_tts',
+      );
+      return null;
+    }
+  }
+
   Future<bool> speak(String text) async {
     final value = text.trim();
     if (value.isEmpty) {
@@ -232,6 +356,12 @@ class TtsService extends ChangeNotifier {
     }
     final request = ++_requestId;
     debugPrint('[TTS] speak request=$request text="$value"');
+
+    await _stopAudioPlayer();
+    final elevenResult = await _speakWithElevenLabs(value, request);
+    if (elevenResult != null) return elevenResult;
+    if (request != _requestId) return false;
+
     final ready = await initialize();
     debugPrint('[TTS] initialize result=$ready request=$request');
     if (!ready || request != _requestId) {
@@ -258,6 +388,7 @@ class TtsService extends ChangeNotifier {
   Future<void> stop() async {
     final request = ++_requestId;
     debugPrint('[TTS] stop request=$request');
+    await _stopAudioPlayer();
     try {
       await _tts.stop();
     } catch (error) {

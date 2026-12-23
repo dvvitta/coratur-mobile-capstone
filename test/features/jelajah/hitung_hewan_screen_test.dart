@@ -1,5 +1,5 @@
-import 'package:curator/core/constants/asset_paths.dart';
-import 'package:curator/features/jelajah/screens/hitung_hewan_screen.dart';
+import 'package:sketchoo/core/constants/asset_paths.dart';
+import 'package:sketchoo/features/jelajah/screens/hitung_hewan_screen.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';

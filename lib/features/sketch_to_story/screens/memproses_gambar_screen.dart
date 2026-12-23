@@ -3,7 +3,10 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 
 import '../../../core/constants/asset_paths.dart';
+import '../../../core/responsive/app_layout_mode.dart';
 import '../controllers/memproses_gambar_controller.dart';
+import '../models/cerita_model.dart';
+import '../repositories/sketch_to_story_repository.dart';
 import '../widgets/sparkling_star.dart';
 import '../widgets/sketch_to_story_header.dart';
 
@@ -17,14 +20,19 @@ class MemprosesGambarScreen extends StatefulWidget {
   const MemprosesGambarScreen({
     super.key,
     required this.imageFile,
+    this.repository,
     this.onComplete,
+    this.onStoryReady,
   });
 
   final File imageFile;
+  final SketchToStoryRepository? repository;
 
   /// Callback dipanggil ketika proses selesai.
-  /// Nanti disambungkan ke navigasi halaman hasil cerita.
   final VoidCallback? onComplete;
+
+  /// Callback dengan hasil [CeritaModel] ketika proses selesai.
+  final ValueChanged<CeritaModel>? onStoryReady;
 
   @override
   State<MemprosesGambarScreen> createState() => _MemprosesGambarScreenState();
@@ -42,7 +50,10 @@ class _MemprosesGambarScreenState extends State<MemprosesGambarScreen>
   @override
   void initState() {
     super.initState();
-    _controller = MemprosesGambarController(imageFile: widget.imageFile)
+    _controller = MemprosesGambarController(
+      imageFile: widget.imageFile,
+      repository: widget.repository,
+    )
       ..addListener(_onControllerChange)
       ..start();
 
@@ -58,14 +69,18 @@ class _MemprosesGambarScreenState extends State<MemprosesGambarScreen>
       Duration(milliseconds: 2400),
     ];
     return durations
-        .map((d) => AnimationController(vsync: this, duration: d)
-          ..repeat(reverse: true))
+        .map(
+          (d) =>
+              AnimationController(vsync: this, duration: d)
+                ..repeat(reverse: true),
+        )
         .toList();
   }
 
   void _onControllerChange() {
     if (!mounted) return;
     if (_controller.isDone) {
+      widget.onStoryReady?.call(_controller.generatedCerita);
       widget.onComplete?.call();
     }
   }
@@ -99,6 +114,7 @@ class _MemprosesGambarScreenState extends State<MemprosesGambarScreen>
                 listenable: _controller,
                 builder: (context, _) => _Body(
                   progress: _controller.progress,
+                  statusMessage: _controller.statusMessage,
                   starControllers: _starControllers,
                 ),
               ),
@@ -117,14 +133,43 @@ class _MemprosesGambarScreenState extends State<MemprosesGambarScreen>
 class _Body extends StatelessWidget {
   const _Body({
     required this.progress,
+    required this.statusMessage,
     required this.starControllers,
   });
 
   final double progress;
+  final String statusMessage;
   final List<AnimationController> starControllers;
 
   @override
   Widget build(BuildContext context) {
+    final landscape = resolveAppLayoutMode(MediaQuery.sizeOf(context))
+        .isLandscape;
+    if (landscape) {
+      return Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(28, 20, 28, 28),
+          child: ConstrainedBox(
+            // Batasi lebar di tablet agar progress bar & kartu tips tidak
+            // membentang terlalu lebar.
+            constraints: const BoxConstraints(maxWidth: 520),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _GajahSection(starControllers: starControllers),
+                const SizedBox(height: 16),
+                _InfoSection(statusMessage: statusMessage),
+                const SizedBox(height: 24),
+                _ProgressSection(progress: progress),
+                const SizedBox(height: 24),
+                const _TipsCard(),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 28),
       child: Column(
@@ -132,7 +177,7 @@ class _Body extends StatelessWidget {
           const Spacer(flex: 2),
           _GajahSection(starControllers: starControllers),
           const Spacer(flex: 3),
-          const _InfoSection(),
+          _InfoSection(statusMessage: statusMessage),
           const Spacer(flex: 2),
           _ProgressSection(progress: progress),
           const Spacer(flex: 3),
@@ -154,9 +199,9 @@ class _GajahSection extends StatelessWidget {
   final List<AnimationController> starControllers;
 
   static const _starConfigs = [
-    _StarConfig(top: 10,  left: 30,  size: 24, color: Color(0xFFFFD700)),
-    _StarConfig(top: 55,  right: 20, size: 18, color: Color(0xFFFFC107)),
-    _StarConfig(top: 30,  right: 55, size: 14, color: Color(0xFFFFD700)),
+    _StarConfig(top: 10, left: 30, size: 24, color: Color(0xFFFFD700)),
+    _StarConfig(top: 55, right: 20, size: 18, color: Color(0xFFFFC107)),
+    _StarConfig(top: 30, right: 55, size: 14, color: Color(0xFFFFD700)),
     _StarConfig(bottom: 40, left: 18, size: 20, color: Color(0xFFFFC107)),
     _StarConfig(bottom: 20, right: 40, size: 16, color: Color(0xFFFFD700)),
   ];
@@ -245,13 +290,15 @@ class _StarConfig {
 // ─────────────────────────────────────────────────────────────────────────────
 
 class _InfoSection extends StatelessWidget {
-  const _InfoSection();
+  const _InfoSection({required this.statusMessage});
+
+  final String statusMessage;
 
   @override
   Widget build(BuildContext context) {
-    return const Column(
+    return Column(
       children: [
-        Text(
+        const Text(
           'Tunggu sebentar...',
           style: TextStyle(
             fontSize: 22,
@@ -260,16 +307,20 @@ class _InfoSection extends StatelessWidget {
             fontFamily: 'Poppins',
           ),
         ),
-        SizedBox(height: 10),
-        Text(
-          'SKETCHOO sedang menganalisis gambar\ndan menyiapkan cerita terbaik untukmu.',
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w400,
-            color: Color(0xFF7A7A9A),
-            height: 1.55,
-            fontFamily: 'Poppins',
+        const SizedBox(height: 10),
+        AnimatedSwitcher(
+          duration: const Duration(milliseconds: 250),
+          child: Text(
+            statusMessage,
+            key: ValueKey(statusMessage),
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w500,
+              color: Color(0xFF7A7A9A),
+              height: 1.55,
+              fontFamily: 'Poppins',
+            ),
           ),
         ),
       ],

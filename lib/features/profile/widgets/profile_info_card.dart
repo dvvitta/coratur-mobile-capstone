@@ -12,6 +12,7 @@ class ProfileInfoCard extends StatelessWidget {
     required this.remainingText,
     required this.onEditAvatar,
     this.photo,
+    this.compact = false,
   });
 
   final String userName;
@@ -22,14 +23,17 @@ class ProfileInfoCard extends StatelessWidget {
 
   /// Foto profil aktif. Bila null, memakai avatar bawaan.
   final ProfilePhoto? photo;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.fromLTRB(16, 18, 18, 18),
+      padding: compact
+          ? const EdgeInsets.fromLTRB(12, 12, 14, 12)
+          : const EdgeInsets.fromLTRB(16, 18, 18, 18),
       decoration: BoxDecoration(
         color: const Color(0x99FFFFFF),
-        borderRadius: BorderRadius.circular(30),
+        borderRadius: BorderRadius.circular(compact ? 20 : 30),
         border: Border.all(color: const Color(0xE6FFFFFF), width: 1.2),
         boxShadow: const [
           BoxShadow(
@@ -41,8 +45,8 @@ class ProfileInfoCard extends StatelessWidget {
       ),
       child: Row(
         children: [
-          _Avatar(photo: photo, onEditAvatar: onEditAvatar),
-          const SizedBox(width: 16),
+          _Avatar(photo: photo, onEditAvatar: onEditAvatar, compact: compact),
+          SizedBox(width: compact ? 12 : 16),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -52,24 +56,24 @@ class ProfileInfoCard extends StatelessWidget {
                   userName,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 24,
+                  style: TextStyle(
+                    fontSize: compact ? 18 : 24,
                     fontWeight: FontWeight.w900,
-                    color: Color(0xFF30216D),
+                    color: const Color(0xFF30216D),
                     letterSpacing: -0.6,
                   ),
                 ),
-                const SizedBox(height: 8),
-                _LevelPill(label: levelTitle),
-                const SizedBox(height: 10),
-                _LevelProgress(value: levelProgress),
-                const SizedBox(height: 8),
+                SizedBox(height: compact ? 5 : 8),
+                _LevelPill(label: levelTitle, compact: compact),
+                SizedBox(height: compact ? 6 : 10),
+                _LevelProgress(value: levelProgress, compact: compact),
+                SizedBox(height: compact ? 5 : 8),
                 Text(
                   remainingText,
-                  style: const TextStyle(
-                    fontSize: 12.5,
+                  style: TextStyle(
+                    fontSize: compact ? 11.5 : 12.5,
                     fontWeight: FontWeight.w500,
-                    color: Color(0xFF77758A),
+                    color: const Color(0xFF77758A),
                     height: 1.3,
                   ),
                 ),
@@ -83,10 +87,11 @@ class ProfileInfoCard extends StatelessWidget {
 }
 
 class _Avatar extends StatelessWidget {
-  const _Avatar({required this.onEditAvatar, this.photo});
+  const _Avatar({required this.onEditAvatar, this.photo, this.compact = false});
 
   final VoidCallback onEditAvatar;
   final ProfilePhoto? photo;
+  final bool compact;
 
   Widget _buildImage() {
     final activePhoto = photo;
@@ -106,9 +111,11 @@ class _Avatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final size = compact ? 68.0 : 96.0;
+    final editSize = compact ? 26.0 : 32.0;
     return SizedBox(
-      width: 96,
-      height: 96,
+      width: size,
+      height: size,
       child: Stack(
         clipBehavior: Clip.none,
         children: [
@@ -117,7 +124,10 @@ class _Avatar extends StatelessWidget {
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 color: const Color(0xFFFCE7EC),
-                border: Border.all(color: Colors.white, width: 4),
+                border: Border.all(
+                  color: Colors.white,
+                  width: compact ? 3 : 4,
+                ),
                 boxShadow: const [
                   BoxShadow(
                     color: Color(0x1F7042F5),
@@ -136,8 +146,8 @@ class _Avatar extends StatelessWidget {
               key: const Key('profile_edit_avatar_button'),
               onTap: onEditAvatar,
               child: Container(
-                width: 32,
-                height: 32,
+                width: editSize,
+                height: editSize,
                 decoration: BoxDecoration(
                   gradient: const LinearGradient(
                     begin: Alignment.topLeft,
@@ -145,7 +155,10 @@ class _Avatar extends StatelessWidget {
                     colors: [Color(0xFF8B5CF6), Color(0xFF6D3FE0)],
                   ),
                   shape: BoxShape.circle,
-                  border: Border.all(color: Colors.white, width: 2.5),
+                  border: Border.all(
+                    color: Colors.white,
+                    width: compact ? 2 : 2.5,
+                  ),
                   boxShadow: const [
                     BoxShadow(
                       color: Color(0x387042F5),
@@ -154,9 +167,9 @@ class _Avatar extends StatelessWidget {
                     ),
                   ],
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.edit_rounded,
-                  size: 15,
+                  size: compact ? 13 : 15,
                   color: Colors.white,
                 ),
               ),
@@ -169,16 +182,19 @@ class _Avatar extends StatelessWidget {
 }
 
 class _LevelPill extends StatelessWidget {
-  const _LevelPill({required this.label});
+  const _LevelPill({required this.label, this.compact = false});
 
   final String label;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
     return Align(
       alignment: Alignment.centerLeft,
       child: Container(
-        padding: const EdgeInsets.fromLTRB(10, 6, 12, 6),
+        padding: compact
+            ? const EdgeInsets.fromLTRB(8, 4, 10, 4)
+            : const EdgeInsets.fromLTRB(10, 6, 12, 6),
         decoration: BoxDecoration(
           color: const Color(0xFFEAE4FF),
           borderRadius: BorderRadius.circular(20),
@@ -186,17 +202,21 @@ class _LevelPill extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.star_rounded, size: 15, color: Color(0xFFF2B51B)),
+            Icon(
+              Icons.star_rounded,
+              size: compact ? 13 : 15,
+              color: const Color(0xFFF2B51B),
+            ),
             const SizedBox(width: 5),
             Flexible(
               child: Text(
                 label,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontSize: 12.5,
+                style: TextStyle(
+                  fontSize: compact ? 11 : 12.5,
                   fontWeight: FontWeight.w800,
-                  color: Color(0xFF5835D5),
+                  color: const Color(0xFF5835D5),
                 ),
               ),
             ),
@@ -208,9 +228,10 @@ class _LevelPill extends StatelessWidget {
 }
 
 class _LevelProgress extends StatelessWidget {
-  const _LevelProgress({required this.value});
+  const _LevelProgress({required this.value, this.compact = false});
 
   final double value;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -218,7 +239,7 @@ class _LevelProgress extends StatelessWidget {
       borderRadius: BorderRadius.circular(8),
       child: LinearProgressIndicator(
         value: value.clamp(0.0, 1.0),
-        minHeight: 9,
+        minHeight: compact ? 7 : 9,
         backgroundColor: const Color(0xFFE9E2FF),
         valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFF7042F5)),
       ),

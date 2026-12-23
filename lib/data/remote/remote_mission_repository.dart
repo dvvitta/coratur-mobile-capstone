@@ -135,6 +135,8 @@ class RemoteMissionRepository implements MissionRepository {
         MissionStatus.inProgress => 'Lanjut',
         MissionStatus.notStarted => 'Mulai',
       },
+      activityType: activity,
+      description: (json['description'] as String?) ?? '',
     );
   }
 

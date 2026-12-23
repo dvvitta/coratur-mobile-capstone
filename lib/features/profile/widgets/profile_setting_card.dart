@@ -9,6 +9,7 @@ class ProfileSettingCard extends StatelessWidget {
     required this.title,
     required this.trailing,
     this.onTap,
+    this.compact = false,
   });
 
   final IconData icon;
@@ -17,19 +18,24 @@ class ProfileSettingCard extends StatelessWidget {
   final String title;
   final Widget trailing;
   final VoidCallback? onTap;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
+    final radius = compact ? 18.0 : 24.0;
+    final iconSize = compact ? 36.0 : 46.0;
     return Material(
       color: Colors.transparent,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(radius),
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          padding: compact
+              ? const EdgeInsets.symmetric(horizontal: 12, vertical: 10)
+              : const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           decoration: BoxDecoration(
             color: const Color(0xCCFFFFFF),
-            borderRadius: BorderRadius.circular(24),
+            borderRadius: BorderRadius.circular(radius),
             border: Border.all(color: const Color(0xE6FFFFFF), width: 1.2),
             boxShadow: const [
               BoxShadow(
@@ -42,24 +48,24 @@ class ProfileSettingCard extends StatelessWidget {
           child: Row(
             children: [
               Container(
-                width: 46,
-                height: 46,
+                width: iconSize,
+                height: iconSize,
                 decoration: BoxDecoration(
                   color: iconBgColor,
                   shape: BoxShape.circle,
                 ),
-                child: Icon(icon, size: 23, color: iconColor),
+                child: Icon(icon, size: compact ? 19 : 23, color: iconColor),
               ),
-              const SizedBox(width: 14),
+              SizedBox(width: compact ? 10 : 14),
               Expanded(
                 child: Text(
                   title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 16,
+                  style: TextStyle(
+                    fontSize: compact ? 14 : 16,
                     fontWeight: FontWeight.w800,
-                    color: Color(0xFF19162F),
+                    color: const Color(0xFF19162F),
                     letterSpacing: -0.2,
                   ),
                 ),

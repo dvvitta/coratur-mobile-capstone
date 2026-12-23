@@ -4,6 +4,9 @@ import 'package:flutter/services.dart';
 import '../../../core/constants/app_routes.dart';
 import '../../../core/constants/asset_paths.dart';
 import '../../../core/errors/app_failure.dart';
+import '../../../core/responsive/app_layout_mode.dart';
+import '../layouts/level_landscape_layout.dart';
+import '../layouts/level_phone_landscape_layout.dart';
 import '../models/level_item_model.dart';
 import '../repositories/sketch_challenge_repository.dart';
 import '../widgets/level_action_card.dart';
@@ -267,6 +270,34 @@ class _SketchChallengeLevelScreenState
 
     return LayoutBuilder(
       builder: (context, constraints) {
+        final mode = resolveAppLayoutMode(constraints.biggest);
+
+        if (mode == AppLayoutMode.tabletLandscape) {
+          return LevelLandscapeLayout(
+            levels: levels,
+            selectedLevel: _selectedLevel,
+            totalStars: totalStars,
+            completedCount: completedCount,
+            onBack: () => Navigator.of(context).pop(),
+            onStart: _openCanvas,
+            onLevelTap: _onLevelTap,
+            onGiftTap: _onGiftTap,
+          );
+        }
+
+        if (mode == AppLayoutMode.phoneLandscape) {
+          return LevelPhoneLandscapeLayout(
+            levels: levels,
+            selectedLevel: _selectedLevel,
+            totalStars: totalStars,
+            completedCount: completedCount,
+            onBack: () => Navigator.of(context).pop(),
+            onStart: _openCanvas,
+            onLevelTap: _onLevelTap,
+            onGiftTap: _onGiftTap,
+          );
+        }
+
         final w = constraints.maxWidth;
         final contentH = (constraints.maxHeight * 1.35).clamp(1000.0, 1400.0);
 

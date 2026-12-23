@@ -12,10 +12,7 @@ class SketchToStoryHero extends StatelessWidget {
   Widget build(BuildContext context) {
     return SizedBox(
       height: height,
-      child: Image.asset(
-        AssetPaths.creativeElephant,
-        fit: BoxFit.contain,
-      ),
+      child: Image.asset(AssetPaths.creativeElephant, fit: BoxFit.contain),
     );
   }
 }
