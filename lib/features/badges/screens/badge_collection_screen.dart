@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/errors/app_failure.dart';
 import '../../../core/responsive/app_layout_mode.dart';
 import '../../../core/widgets/curator_bottom_nav.dart';
 import '../../home/widgets/home_background.dart';
@@ -22,6 +23,7 @@ class _BadgeCollectionScreenState extends State<BadgeCollectionScreen> {
   List<BadgeItem> _badges = const [];
   BadgeFilter _filter = BadgeFilter.all;
   bool _loading = true;
+  String? _error;
 
   @override
   void initState() {
@@ -30,13 +32,60 @@ class _BadgeCollectionScreenState extends State<BadgeCollectionScreen> {
   }
 
   Future<void> _loadBadges() async {
-    final badges = await widget.repository.fetchBadges();
-    if (!mounted) return;
-    setState(() {
-      _badges = badges;
-      _loading = false;
-    });
+    try {
+      final badges = await widget.repository.fetchBadges();
+      if (!mounted) return;
+      setState(() {
+        _badges = badges;
+        _loading = false;
+      });
+    } on Object catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _error = error is AppFailure
+            ? error.message
+            : 'Badge belum bisa dimuat. Coba lagi ya!';
+        _loading = false;
+      });
+    }
   }
+
+  void _retry() {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    _loadBadges();
+  }
+
+  Widget _buildStatus() => SliverFillRemaining(
+    hasScrollBody: false,
+    child: Center(
+      child: _loading
+          ? const CircularProgressIndicator()
+          : Padding(
+              padding: const EdgeInsets.fromLTRB(24, 24, 24, 120),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    _error!,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF5F5A78),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  FilledButton(
+                    onPressed: _retry,
+                    child: const Text('Coba Lagi'),
+                  ),
+                ],
+              ),
+            ),
+    ),
+  );
 
   List<BadgeItem> get _visibleBadges => _badges.where((badge) {
     return switch (_filter) {
@@ -105,10 +154,8 @@ class _BadgeCollectionScreenState extends State<BadgeCollectionScreen> {
             ),
           ),
         ),
-        if (_loading)
-          const SliverFillRemaining(
-            child: Center(child: CircularProgressIndicator()),
-          )
+        if (_loading || _error != null)
+          _buildStatus()
         else
           SliverPadding(
             padding: const EdgeInsets.fromLTRB(20, 18, 20, 126),
@@ -192,10 +239,8 @@ class _BadgeCollectionScreenState extends State<BadgeCollectionScreen> {
                 ),
               ),
             ),
-            if (_loading)
-              const SliverFillRemaining(
-                child: Center(child: CircularProgressIndicator()),
-              )
+            if (_loading || _error != null)
+              _buildStatus()
             else
               SliverPadding(
                 padding: EdgeInsets.fromLTRB(
@@ -538,7 +583,7 @@ class _BadgeCard extends StatelessWidget {
               SizedBox(height: compact ? 4 : 6),
               Text(
                 badge.status == BadgeStatus.owned
-                    ? 'Diperoleh: ${badge.obtainedDate}'
+                    ? 'Diperoleh: ${badge.obtainedDate ?? 'Baru saja'}'
                     : badge.requirement,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
@@ -656,7 +701,7 @@ class _BadgeDetails extends StatelessWidget {
         const SizedBox(height: 10),
         Text(
           badge.status == BadgeStatus.owned
-              ? 'Diperoleh: ${badge.obtainedDate}'
+              ? 'Diperoleh: ${badge.obtainedDate ?? 'Baru saja'}'
               : badge.requirement,
           textAlign: TextAlign.center,
           style: const TextStyle(
@@ -664,6 +709,19 @@ class _BadgeDetails extends StatelessWidget {
             color: Color(0xFF7042F5),
           ),
         ),
+        if (badge.status == BadgeStatus.locked && badge.progress != null) ...[
+          const SizedBox(height: 14),
+          SizedBox(
+            width: 220,
+            child: LinearProgressIndicator(
+              value: badge.progress,
+              minHeight: 10,
+              borderRadius: BorderRadius.circular(8),
+              color: const Color(0xFF7042F5),
+              backgroundColor: const Color(0xFFE3DAFD),
+            ),
+          ),
+        ],
       ],
     ),
   );

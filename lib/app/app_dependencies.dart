@@ -8,6 +8,7 @@ import '../data/remote/remote_auth_repository.dart';
 import '../data/remote/remote_badge_repository.dart';
 import '../data/remote/remote_explore_repository.dart';
 import '../data/remote/remote_leaderboard_repository.dart';
+import '../features/badges/controllers/badge_celebration_controller.dart';
 import '../features/badges/repositories/badge_repository.dart';
 import '../features/jelajah/repositories/explore_repository.dart';
 import '../features/leaderboard/repositories/leaderboard_repository.dart';
@@ -47,6 +48,7 @@ class AppDependencies {
     this.sketchToStoryRepository,
     this.progressRepository,
     this.badgeRepository,
+    this.badgeCelebration,
     this.exploreRepository,
     this.notificationRepository,
     this.leaderboardRepository,
@@ -67,6 +69,9 @@ class AppDependencies {
   final SketchToStoryRepository? sketchToStoryRepository;
   final ProgressRepository? progressRepository;
   final BadgeRepository? badgeRepository;
+
+  /// Popup badge baru; null pada mode mock.
+  final BadgeCelebrationController? badgeCelebration;
   final ExploreRepository? exploreRepository;
   final NotificationRepository? notificationRepository;
   final LeaderboardRepository? leaderboardRepository;
@@ -104,11 +109,26 @@ class AppDependencies {
       tokenProvider: () => sessionStore.accessToken,
       client: authedClient,
     );
-    final missionRepository = RemoteMissionRepository(
+    final badgeRepository = RemoteBadgeRepository(
       baseUrl: apiBaseUrl,
       tokenProvider: () => sessionStore.accessToken,
       client: authedClient,
     );
+    final badgeCelebration = BadgeCelebrationController(
+      repository: badgeRepository,
+      userIdProvider: () => sessionStore.currentUser?.id,
+    );
+    final missionRepository = RemoteMissionRepository(
+      baseUrl: apiBaseUrl,
+      tokenProvider: () => sessionStore.accessToken,
+      onFetched: badgeCelebration.observeMissions,
+      client: authedClient,
+    );
+    badgeCelebration.missionRepository = missionRepository;
+    // Popup milik akun lama tidak boleh muncul setelah keluar.
+    sessionStore.addListener(() {
+      if (!sessionStore.isAuthenticated) badgeCelebration.clear();
+    });
     return AppDependencies(
       environment: AppEnvironment.remote,
       authRepository: authRepository,
@@ -127,20 +147,22 @@ class AppDependencies {
           RemoteSketchChallengeCompleteRepository(
             baseUrl: apiBaseUrl,
             tokenProvider: () => sessionStore.accessToken,
+            onLevelCompleted: badgeCelebration.scheduleCheck,
             client: authedClient,
           ),
       sketchToStoryRepository: RemoteSketchToStoryRepository(
         baseUrl: apiBaseUrl,
         tokenProvider: () => sessionStore.accessToken,
+        onStoryCreated: badgeCelebration.scheduleCheck,
         client: authedClient,
       ),
       progressRepository: progressRepository,
-      badgeRepository: RemoteBadgeRepository(
-        progressRepository: progressRepository,
-      ),
+      badgeRepository: badgeRepository,
+      badgeCelebration: badgeCelebration,
       exploreRepository: RemoteExploreRepository(
         baseUrl: apiBaseUrl,
         tokenProvider: () => sessionStore.accessToken,
+        onCorrectAnswer: badgeCelebration.scheduleCheck,
         client: authedClient,
       ),
       notificationRepository: RemoteNotificationRepository(

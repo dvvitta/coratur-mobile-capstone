@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 
 import '../../core/constants/asset_paths.dart';
 import '../../core/errors/app_failure.dart';
+import '../../features/jelajah/models/jelajah_stage_models.dart';
 import '../../features/missions/models/mission_item.dart';
 import '../../features/missions/repositories/mission_repository.dart';
 import 'api_error.dart';
@@ -18,11 +19,15 @@ class RemoteMissionRepository implements MissionRepository {
   RemoteMissionRepository({
     required this.baseUrl,
     required this.tokenProvider,
+    this.onFetched,
     http.Client? client,
   }) : _client = client ?? http.Client();
 
   final String baseUrl;
   final String? Function() tokenProvider;
+
+  /// Dipanggil setiap kali daftar misi berhasil dimuat.
+  final void Function(List<MissionItem> missions)? onFetched;
   final http.Client _client;
 
   static const _categoryByActivity = {
@@ -33,21 +38,31 @@ class RemoteMissionRepository implements MissionRepository {
   };
 
   static const _iconByActivity = {
-    'sketch_challenge': AssetPaths.missionApple,
+    'sketch_challenge': AssetPaths.missionPalette,
     'explore': AssetPaths.missionGames,
     'story': AssetPaths.missionStory,
-    'mixed': AssetPaths.missionPalette,
+    'mixed': AssetPaths.missionGames,
   };
 
   /// `icon_key` dari database dipetakan ke aset lokal yang tersedia.
   static const _iconByKey = {
     'apple': AssetPaths.missionApple,
-    'sketch': AssetPaths.missionApple,
+    'sketch': AssetPaths.missionPalette,
     'palette': AssetPaths.missionPalette,
     'colors': AssetPaths.missionPalette,
     'games': AssetPaths.missionGames,
     'explore': AssetPaths.missionGames,
     'story': AssetPaths.missionStory,
+    'letters': AssetPaths.jelajahKenaliHuruf,
+    'counting': AssetPaths.jelajahHitungHewan,
+    'puzzle': AssetPaths.jelajahSusunGambar,
+  };
+
+  /// `game_key` mengikuti `explore_questions.activity_type` di database.
+  static const _gameByKey = {
+    'object_recognition': JelajahFeatureKind.kenaliHuruf,
+    'counting': JelajahFeatureKind.hitungHewan,
+    'puzzle': JelajahFeatureKind.susunGambar,
   };
 
   @override
@@ -82,13 +97,14 @@ class RemoteMissionRepository implements MissionRepository {
       throw appFailureFromResponse(response);
     }
 
+    final List<MissionItem> missions;
     try {
       final decoded = jsonDecode(response.body);
       final items = decoded is Map<String, dynamic> ? decoded['items'] : null;
       if (items is! List) {
         return const [];
       }
-      return items
+      missions = items
           .whereType<Map<String, dynamic>>()
           .map(_toMission)
           .toList(growable: false);
@@ -98,6 +114,8 @@ class RemoteMissionRepository implements MissionRepository {
         isRetryable: true,
       );
     }
+    onFetched?.call(missions);
+    return missions;
   }
 
   Uri _missionsUri() {
@@ -117,11 +135,14 @@ class RemoteMissionRepository implements MissionRepository {
     };
     final target = _asInt(json['target']);
     final iconKey = json['icon_key'] as String?;
+    final game = _gameByKey[json['game_key']];
 
     return MissionItem(
       id: json['id'] as String? ?? '',
       title: json['title'] as String? ?? 'Misi',
-      category: _categoryByActivity[activity] ?? 'Petualangan hari ini',
+      category:
+          game?.title ??
+          _categoryByActivity[activity] ?? 'Petualangan hari ini',
       currentProgress: _asInt(json['progress']),
       totalProgress: target > 0 ? target : 1,
       reward: _asInt(json['reward_points']),
@@ -129,13 +150,14 @@ class RemoteMissionRepository implements MissionRepository {
       iconPath:
           _iconByKey[iconKey] ??
           _iconByActivity[activity] ??
-          AssetPaths.missionApple,
+          AssetPaths.missionGames,
       actionLabel: switch (status) {
         MissionStatus.completed => 'Selesai',
         MissionStatus.inProgress => 'Lanjut',
         MissionStatus.notStarted => 'Mulai',
       },
       activityType: activity,
+      game: game,
       description: (json['description'] as String?) ?? '',
     );
   }

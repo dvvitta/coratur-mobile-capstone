@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/widgets/success_celebration.dart';
+
 class KenaliHurufSuccessPopup extends StatelessWidget {
   const KenaliHurufSuccessPopup({
     super.key,
@@ -13,7 +15,7 @@ class KenaliHurufSuccessPopup extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ColoredBox(
     color: const Color(0x88000000),
-    child: Center(
+    child: SuccessStage(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 380),
         child: Container(

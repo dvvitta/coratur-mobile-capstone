@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../../../core/constants/app_routes.dart';
 import '../../../core/responsive/app_layout_mode.dart';
 import '../../../core/errors/app_failure.dart';
+import '../../badges/repositories/badge_repository.dart';
 import '../../badges/screens/badge_collection_screen.dart';
 import '../../home/widgets/home_background.dart';
 import '../layouts/profile_landscape_layout.dart';
@@ -35,6 +36,7 @@ class ProfileScreen extends StatefulWidget {
     this.profilePhoto,
     this.onProfilePhotoChanged,
     this.progressRepository,
+    this.badgeRepository = const MockBadgeRepository(),
   });
 
   final String userName;
@@ -64,6 +66,9 @@ class ProfileScreen extends StatefulWidget {
 
   /// Repository opsional untuk memuat statistik progres dari backend.
   final ProgressRepository? progressRepository;
+
+  /// Sumber koleksi badge; default berisi data contoh untuk pratinjau.
+  final BadgeRepository badgeRepository;
 
   @override
   State<ProfileScreen> createState() => _ProfileScreenState();
@@ -326,12 +331,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
             );
             final actions = ProfileLayoutActions(
               onEditAvatar: _onChangeProfilePhoto,
-              onBadgesTap: () {
-                Navigator.of(context).push(
+              onBadgesTap: () async {
+                await Navigator.of(context).push(
                   MaterialPageRoute<void>(
-                    builder: (_) => const BadgeCollectionScreen(),
+                    builder: (_) => BadgeCollectionScreen(
+                      repository: widget.badgeRepository,
+                    ),
                   ),
                 );
+                if (mounted && widget.progressRepository != null) {
+                  await _loadProgressSummary();
+                }
               },
               onToggleSound: _onToggleSound,
               onToggleMusic: _onToggleMusic,

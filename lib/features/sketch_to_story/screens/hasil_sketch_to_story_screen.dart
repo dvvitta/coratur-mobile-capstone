@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../../core/constants/app_routes.dart';
 import '../../../core/constants/asset_paths.dart';
 import '../../../core/responsive/app_layout_mode.dart';
+import '../../../core/widgets/success_celebration.dart';
 import '../controllers/hasil_sketch_to_story_controller.dart';
 import '../models/cerita_model.dart';
 import '../widgets/sparkling_star.dart';
@@ -162,7 +163,10 @@ class _HasilSketchToStoryScreenState extends State<HasilSketchToStoryScreen>
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.white,
-      body: SafeArea(
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+SafeArea(
         child: FadeTransition(
           opacity: _fadeAnim,
           child: SlideTransition(
@@ -174,6 +178,9 @@ class _HasilSketchToStoryScreenState extends State<HasilSketchToStoryScreen>
             ),
           ),
         ),
+      ),
+          const SuccessConfetti(),
+        ],
       ),
     );
   }

@@ -14,7 +14,7 @@ import '../features/jelajah/screens/hitung_hewan_screen.dart';
 import '../features/jelajah/screens/jelajah_screen.dart';
 import '../features/jelajah/screens/jelajah_stage_level_screen.dart';
 import '../features/jelajah/screens/kenali_huruf_screen.dart';
-import '../features/jelajah/screens/tts_voice_debug_screen.dart';
+import '../features/jelajah/screens/susun_gambar_screen.dart';
 import '../features/jelajah/services/jelajah_progress_service.dart';
 import '../features/main/screens/main_navigation_shell.dart';
 import '../features/badges/repositories/badge_repository.dart';
@@ -102,6 +102,8 @@ class AppRouter {
         leaderboardRepository:
             current?.leaderboardRepository ?? const MockLeaderboardRepository(),
         progressRepository: current?.progressRepository,
+        badgeRepository:
+            current?.badgeRepository ?? const MockBadgeRepository(),
         onLogout: () => current?.sessionStore.clear(),
         onJoinClassroom: current != null && current.apiBaseUrl.isNotEmpty
             ? (code) => current.joinClassroom(code)
@@ -188,7 +190,9 @@ class AppRouter {
     AppRoutes.kenaliHuruf: (_) => KenaliHurufScreen(
       exploreRepository: dependencies?.exploreRepository,
     ),
-    AppRoutes.ttsVoiceDebug: (_) => const TtsVoiceDebugScreen(),
+    AppRoutes.susunGambar: (_) => SusunGambarScreen(
+      exploreRepository: dependencies?.exploreRepository,
+    ),
     AppRoutes.sketchToStory: (_) => const SketchToStoryScreen(),
     AppRoutes.canvasSketchToStory: (_) => const CanvasSketchToStoryScreen(),
     AppRoutes.uploadGambar: (_) => const UploadGambarScreen(),

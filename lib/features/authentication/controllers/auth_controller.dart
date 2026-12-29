@@ -86,6 +86,7 @@ class AuthController {
           password: password,
           rememberMe: rememberMe,
         );
+        _assertMobileLearner(session.user);
         onUserAuthenticated?.call(session.user, session.accessToken);
         onSessionAuthenticated?.call(
           session.user,
@@ -143,6 +144,7 @@ class AuthController {
     try {
       final session = await (repository as GoogleAuthRepository)
           .loginWithGoogle(idToken: idToken);
+      _assertMobileLearner(session.user);
       onUserAuthenticated?.call(session.user, session.accessToken);
       onSessionAuthenticated?.call(
         session.user,
@@ -155,6 +157,16 @@ class AuthController {
       throw const AppFailure(
         message: 'Login Google gagal. Coba lagi.',
         isRetryable: true,
+      );
+    }
+  }
+
+  void _assertMobileLearner(AuthUser user) {
+    if (!user.isLearner) {
+      throw const AppFailure(
+        message:
+            'Akun admin atau superadmin hanya dapat masuk melalui portal web SKETCHOO.',
+        code: 'ROLE_NOT_ALLOWED',
       );
     }
   }

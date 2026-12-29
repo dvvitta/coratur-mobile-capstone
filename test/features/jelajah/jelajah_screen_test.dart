@@ -48,6 +48,9 @@ void main() {
     expect(find.byKey(const Key('jelajah_card_hitung-hewan')), findsOneWidget);
     expect(find.text('Kenali Huruf'), findsOneWidget);
     expect(find.text('Hitung Hewan'), findsOneWidget);
+    expect(find.byKey(const Key('jelajah_chip_bermain')), findsOneWidget);
+    expect(find.byKey(const Key('jelajah_card_susun-gambar')), findsOneWidget);
+    expect(find.textContaining('Tes Suara'), findsNothing);
   });
 
   testWidgets('filter kategori menyaring kartu', (tester) async {
@@ -147,11 +150,11 @@ void main() {
     final pencilRect = tester.getRect(
       find.byKey(const Key('jelajah_pencil_asset')),
     );
-    final ttsRect = tester.getRect(
-      find.byKey(const Key('jelajah_tts_debug_button')),
+    final chipRect = tester.getRect(
+      find.byKey(const Key('jelajah_chip_semua')),
     );
     expect(pencilRect.height, lessThan(110));
-    expect(ttsRect.top, greaterThanOrEqualTo(pencilRect.bottom - 12));
+    expect(chipRect.top, greaterThanOrEqualTo(pencilRect.bottom - 12));
 
     final card1 = tester.getRect(
       find.byKey(const Key('jelajah_card_kenali-huruf')),

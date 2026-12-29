@@ -65,6 +65,7 @@ class RemoteProgressRepository implements ProgressRepository {
         totalPoints: _asInt(decoded['total_points']),
         sketchesCompleted: _asInt(decoded['sketches_completed']),
         storiesCreated: _asInt(decoded['stories_created']),
+        unlockedBadgeCount: _asInt(decoded['badges_unlocked']),
       );
     } catch (_) {
       throw const AppFailure(

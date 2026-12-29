@@ -32,7 +32,18 @@ class RemoteAuthRepository implements AuthRepository, GoogleAuthRepository {
   Map<String, String> get _headers => {
     HttpHeaders.contentTypeHeader: 'application/json',
     HttpHeaders.acceptHeader: 'application/json',
+    'X-App-Portal': 'mobile',
   };
+
+  void _assertMobileLearner(AuthUser user) {
+    if (!user.isLearner) {
+      throw const AppFailure(
+        message:
+            'Akun admin atau superadmin hanya dapat masuk melalui portal web SKETCHOO.',
+        code: 'ROLE_NOT_ALLOWED',
+      );
+    }
+  }
 
   @override
   Future<AuthSession> login({
@@ -50,15 +61,19 @@ class RemoteAuthRepository implements AuthRepository, GoogleAuthRepository {
         final decoded = jsonDecode(response.body);
         if (decoded is Map<String, dynamic> &&
             decoded['user'] is Map<String, dynamic>) {
+          final user = AuthUser.fromJson(decoded['user'] as Map<String, dynamic>);
+          _assertMobileLearner(user);
           final token = decoded['access_token'];
           final refresh = decoded['refresh_token'];
           return AuthSession(
-            user: AuthUser.fromJson(decoded['user'] as Map<String, dynamic>),
+            user: user,
             accessToken: token is String && token.isNotEmpty ? token : null,
             refreshToken:
                 refresh is String && refresh.isNotEmpty ? refresh : null,
           );
         }
+      } on AppFailure {
+        rethrow;
       } catch (_) {
         // Jatuh ke error di bawah: respons backend tidak dikenali.
       }
@@ -79,15 +94,19 @@ class RemoteAuthRepository implements AuthRepository, GoogleAuthRepository {
         final decoded = jsonDecode(response.body);
         if (decoded is Map<String, dynamic> &&
             decoded['user'] is Map<String, dynamic>) {
+          final user = AuthUser.fromJson(decoded['user'] as Map<String, dynamic>);
+          _assertMobileLearner(user);
           final token = decoded['access_token'];
           final refresh = decoded['refresh_token'];
           return AuthSession(
-            user: AuthUser.fromJson(decoded['user'] as Map<String, dynamic>),
+            user: user,
             accessToken: token is String && token.isNotEmpty ? token : null,
             refreshToken:
                 refresh is String && refresh.isNotEmpty ? refresh : null,
           );
         }
+      } on AppFailure {
+        rethrow;
       } catch (_) {
         // Respons backend tidak dikenali.
       }
@@ -224,16 +243,20 @@ class RemoteAuthRepository implements AuthRepository, GoogleAuthRepository {
         final decoded = jsonDecode(response.body);
         if (decoded is Map<String, dynamic> &&
             decoded['user'] is Map<String, dynamic>) {
+          final user = AuthUser.fromJson(decoded['user'] as Map<String, dynamic>);
+          _assertMobileLearner(user);
           final token = decoded['access_token'];
           final nextRefresh = decoded['refresh_token'];
           return AuthSession(
-            user: AuthUser.fromJson(decoded['user'] as Map<String, dynamic>),
+            user: user,
             accessToken: token is String && token.isNotEmpty ? token : null,
             refreshToken: nextRefresh is String && nextRefresh.isNotEmpty
                 ? nextRefresh
                 : refreshToken,
           );
         }
+      } on AppFailure {
+        rethrow;
       } catch (_) {}
       throw const AppFailure(
         message: 'Respons refresh sesi tidak dikenali.',

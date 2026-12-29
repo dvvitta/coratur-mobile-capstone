@@ -50,6 +50,16 @@ class JelajahScreen extends StatefulWidget {
       routeName: AppRoutes.hitungHewan,
       featureKind: JelajahFeatureKind.hitungHewan,
     ),
+    JelajahItem(
+      id: 'susun-gambar',
+      title: 'Susun Gambar',
+      description: 'Yuk susun kepingan jadi gambar utuh!',
+      category: JelajahCategory.bermain,
+      levelLabel: '4 Stage • 0x Dikerjakan',
+      imageAssetPath: AssetPaths.jelajahSusunGambar,
+      routeName: AppRoutes.susunGambar,
+      featureKind: JelajahFeatureKind.susunGambar,
+    ),
   ];
 
   @override
@@ -214,32 +224,6 @@ class _JelajahScreenState extends State<JelajahScreen> {
                       (route) => false,
                     ),
                   ),
-                  Padding(
-                    padding: EdgeInsets.only(
-                      left: horizontalPadding,
-                      right: isLandscape ? 110 : 20,
-                    ),
-                    child: Align(
-                      alignment: Alignment.centerRight,
-                      child: TextButton.icon(
-                        key: const Key('jelajah_tts_debug_button'),
-                        onPressed: () => Navigator.of(
-                          context,
-                        ).pushNamed(AppRoutes.ttsVoiceDebug),
-                        icon: const Icon(
-                          Icons.record_voice_over_rounded,
-                          size: 17,
-                        ),
-                        label: const Text('Tes Suara TalkingTiger'),
-                        style: TextButton.styleFrom(
-                          foregroundColor: const Color(0xFF6C42F5),
-                          textStyle: const TextStyle(
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
                   const SizedBox(height: 14),
                   JelajahCategoryChips(
                     selectedCategory: _selectedCategory,
@@ -318,42 +302,9 @@ class _JelajahScreenState extends State<JelajahScreen> {
                   ),
                 ),
                 const SizedBox(height: 8),
-                Row(
-                  children: [
-                    Expanded(
-                      child: JelajahCategoryChips(
-                        selectedCategory: _selectedCategory,
-                        onSelectCategory: _onSelectCategory,
-                      ),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.only(right: 12),
-                      child: TextButton.icon(
-                        key: const Key('jelajah_tts_debug_button'),
-                        onPressed: () => Navigator.of(
-                          context,
-                        ).pushNamed(AppRoutes.ttsVoiceDebug),
-                        icon: const Icon(
-                          Icons.record_voice_over_rounded,
-                          size: 15,
-                        ),
-                        label: const Text(
-                          'Tes Suara',
-                          style: TextStyle(fontSize: 12),
-                        ),
-                        style: TextButton.styleFrom(
-                          foregroundColor: const Color(0xFF6C42F5),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 6,
-                          ),
-                          textStyle: const TextStyle(
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
+                JelajahCategoryChips(
+                  selectedCategory: _selectedCategory,
+                  onSelectCategory: _onSelectCategory,
                 ),
                 const SizedBox(height: 10),
               ],

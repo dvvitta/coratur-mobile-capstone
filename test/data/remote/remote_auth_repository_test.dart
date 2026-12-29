@@ -4,8 +4,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
+import 'package:sketchoo/app/session_store.dart';
 import 'package:sketchoo/core/errors/app_failure.dart';
 import 'package:sketchoo/data/remote/remote_auth_repository.dart';
+import 'package:sketchoo/features/authentication/models/auth_user.dart';
 
 void main() {
   const baseUrl = 'http://localhost:3000/api/v1';
@@ -15,13 +17,14 @@ void main() {
       final client = MockClient((request) async {
         expect(request.url.toString(), '$baseUrl/auth/login');
         expect(request.method, 'POST');
+        expect(request.headers['X-App-Portal'], 'mobile');
         final body = jsonDecode(request.body);
         expect(body['email'], 'test@example.com');
         expect(body['password'], 'secret123');
 
         return http.Response(
           jsonEncode({
-            'user': {'id': '123', 'email': 'test@example.com'},
+            'user': {'id': '123', 'email': 'test@example.com', 'role': 'user'},
             'access_token': 'fake_jwt_token',
           }),
           200,
@@ -66,6 +69,57 @@ void main() {
           ),
         ),
       );
+    });
+    test('menolak login akun admin dan superadmin di aplikasi mobile', () async {
+      for (final role in ['admin', 'superadmin']) {
+        final client = MockClient((request) async {
+          return http.Response(
+            jsonEncode({
+              'user': {
+                'id': '999',
+                'name': 'Admin',
+                'email': 'admin@example.com',
+                'role': role,
+              },
+              'access_token': 'fake_jwt_token',
+            }),
+            200,
+            headers: {'content-type': 'application/json'},
+          );
+        });
+
+        final repo = RemoteAuthRepository(baseUrl: baseUrl, client: client);
+
+        await expectLater(
+          () => repo.login(
+            email: 'admin@example.com',
+            password: 'secret123',
+            rememberMe: false,
+          ),
+          throwsA(
+            isA<AppFailure>().having(
+              (e) => e.code,
+              'code',
+              'ROLE_NOT_ALLOWED',
+            ),
+          ),
+        );
+      }
+    });
+
+    test('SessionStore menolak menyimpan sesi admin atau superadmin', () {
+      final store = SessionStore();
+      store.setSession(
+        user: const AuthUser(
+          id: '1',
+          name: 'Admin',
+          email: 'admin@sketchoo.id',
+          role: 'admin',
+        ),
+        accessToken: 'tok',
+      );
+      expect(store.isAuthenticated, isFalse);
+      expect(store.currentUser, isNull);
     });
   });
 

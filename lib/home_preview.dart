@@ -9,6 +9,7 @@ import 'features/home/screens/home_screen.dart';
 import 'features/jelajah/screens/hitung_hewan_screen.dart';
 import 'features/jelajah/screens/jelajah_screen.dart';
 import 'features/jelajah/screens/kenali_huruf_screen.dart';
+import 'features/jelajah/screens/susun_gambar_screen.dart';
 import 'features/leaderboard/screens/leaderboard_screen.dart';
 import 'features/missions/screens/missions_screen.dart';
 import 'features/profile/screens/profile_screen.dart';
@@ -38,7 +39,7 @@ import 'features/sketch_to_story/screens/upload_gambar_screen.dart';
 /// Tambahkan `?page=missions` atau `?page=profile` untuk membuka halaman
 /// selain Home. Tambahkan `?page=history` untuk membuka Riwayat.
 /// Halaman lain: `leaderboard`, `badges`, `jelajah`, `hitung-hewan`,
-/// `kenali-huruf`, `levels`, `canvas`, `result`, `sketch-to-story`, `upload`,
+/// `kenali-huruf`, `susun-gambar`, `levels`, `canvas`, `result`, `sketch-to-story`, `upload`,
 /// `cerita`.
 /// Tambahkan `?sheet=photo`, `?sheet=avatar`, atau `?sheet=classroom`
 /// untuk menampilkan popup terkait.
@@ -105,6 +106,7 @@ void main() {
     'jelajah' => const JelajahScreen(),
     'hitung-hewan' || 'hitung' => const HitungHewanScreen(),
     'kenali-huruf' || 'huruf' => const KenaliHurufScreen(),
+    'susun-gambar' || 'puzzle' => const SusunGambarScreen(),
     _ => const HomeScreen(),
   };
   final content = _withSheetPreview(page, Uri.base.queryParameters['sheet']);

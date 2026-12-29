@@ -359,12 +359,14 @@ class _MissionTile extends StatelessWidget {
               color: iconBackground,
               borderRadius: BorderRadius.circular(compact ? 12 : 18),
             ),
+            clipBehavior: Clip.antiAlias,
             child: Center(
               child: Image.asset(
                 mission.iconPath,
-                width: iconSize,
-                height: iconSize,
-                fit: BoxFit.contain,
+                // Gambar game berupa ilustrasi lebar, jadi memenuhi kotaknya.
+                width: mission.game == null ? iconSize : iconBoxSize,
+                height: mission.game == null ? iconSize : iconBoxSize,
+                fit: mission.game == null ? BoxFit.contain : BoxFit.cover,
                 errorBuilder: (_, _, _) => Icon(
                   Icons.brush_rounded,
                   size: compact ? 20 : 26,

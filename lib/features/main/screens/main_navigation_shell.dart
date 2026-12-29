@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/widgets/curator_bottom_nav.dart';
+import '../../badges/repositories/badge_repository.dart';
 import '../../history/repositories/history_repository.dart';
 import '../../history/screens/history_screen.dart';
 import '../../home/screens/home_screen.dart';
@@ -28,6 +29,7 @@ class MainNavigationShell extends StatefulWidget {
     this.historyRepository,
     this.leaderboardRepository = const MockLeaderboardRepository(),
     this.progressRepository,
+    this.badgeRepository = const MockBadgeRepository(),
     this.onLogout,
     this.onJoinClassroom,
   });
@@ -40,6 +42,7 @@ class MainNavigationShell extends StatefulWidget {
   final HistoryRepository? historyRepository;
   final LeaderboardRepository leaderboardRepository;
   final ProgressRepository? progressRepository;
+  final BadgeRepository badgeRepository;
   final VoidCallback? onLogout;
   final Future<Map<String, String>?> Function(String code)? onJoinClassroom;
 
@@ -137,6 +140,7 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
             userName: name,
             profilePhoto: _activePhoto,
             progressRepository: widget.progressRepository,
+            badgeRepository: widget.badgeRepository,
             onProfilePhotoChanged: (photo) {
               setState(() => _activePhoto = photo);
               widget.onProfilePhotoChanged?.call(photo);

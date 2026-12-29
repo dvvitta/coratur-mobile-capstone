@@ -16,7 +16,7 @@ abstract final class AppRoutes {
   static const jelajahStageLevels = '/jelajah-cilik/stages';
   static const hitungHewan = '/jelajah-cilik/hitung-hewan';
   static const kenaliHuruf = '/jelajah-cilik/kenali-huruf';
-  static const ttsVoiceDebug = '/debug/tts-voice';
+  static const susunGambar = '/jelajah-cilik/susun-gambar';
   static const sketchToStory = '/sketch-to-story';
   static const canvasSketchToStory = '/sketch-to-story/canvas';
   static const uploadGambar = '/sketch-to-story/upload';

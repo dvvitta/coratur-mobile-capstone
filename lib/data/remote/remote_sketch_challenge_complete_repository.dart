@@ -14,11 +14,15 @@ class RemoteSketchChallengeCompleteRepository
   RemoteSketchChallengeCompleteRepository({
     required this.baseUrl,
     required this.tokenProvider,
+    this.onLevelCompleted,
     http.Client? client,
   }) : _client = client ?? http.Client();
 
   final String baseUrl;
   final String? Function() tokenProvider;
+
+  /// Dipanggil setelah gambar yang mendapat bintang tersimpan di server.
+  final void Function()? onLevelCompleted;
   final http.Client _client;
 
   @override
@@ -78,8 +82,10 @@ class RemoteSketchChallengeCompleteRepository
 
     try {
       final json = jsonDecode(response.body) as Map<String, dynamic>;
+      final starsEarned = (json['stars_earned'] as num?)?.toInt() ?? 0;
+      if (starsEarned > 0) onLevelCompleted?.call();
       return SketchCompleteResult(
-        starsEarned: (json['stars_earned'] as num?)?.toInt() ?? 0,
+        starsEarned: starsEarned,
         scoreAdded: (json['score_added'] as num?)?.toInt() ?? 0,
         totalStars: (json['total_stars'] as num?)?.toInt() ?? 0,
         unlockedLevelId: json['unlocked_level_id'] as String?,

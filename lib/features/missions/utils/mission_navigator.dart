@@ -5,6 +5,8 @@ import '../models/mission_item.dart';
 
 /// Menentukan rute aktivitas berdasarkan `activityType` dan metadata misi.
 String resolveMissionRoute(MissionItem mission) {
+  // Misi satu game langsung membuka peta stage game itu.
+  if (mission.game != null) return AppRoutes.jelajahStageLevels;
   switch (mission.activityType) {
     case 'sketch_challenge':
       return AppRoutes.sketchChallengeLevels;
@@ -49,7 +51,7 @@ Future<void> openMissionTask(
   }
 
   final route = resolveMissionRoute(mission);
-  await Navigator.of(context).pushNamed(route);
+  await Navigator.of(context).pushNamed(route, arguments: mission.game);
   if (onReturned != null) {
     await onReturned();
   }

@@ -1,105 +1,108 @@
-import 'package:flutter/material.dart';
+import 'dart:convert';
+import 'dart:io';
 
+import 'package:http/http.dart' as http;
+
+import '../../core/errors/app_failure.dart';
+import '../../features/badges/models/badge_catalog.dart';
 import '../../features/badges/models/badge_item.dart';
 import '../../features/badges/repositories/badge_repository.dart';
-import '../../features/profile/repositories/progress_repository.dart';
+import 'api_error.dart';
 
-/// Menghitung status dan progres koleksi badge berdasarkan ringkasan progres
-/// dari backend (`GET /api/v1/progress/summary`).
+/// Koleksi badge dari backend (`GET /badges` dan `POST /badges/check`).
 class RemoteBadgeRepository implements BadgeRepository {
-  RemoteBadgeRepository({required this.progressRepository});
+  RemoteBadgeRepository({
+    required this.baseUrl,
+    required this.tokenProvider,
+    http.Client? client,
+  }) : _client = client ?? http.Client();
 
-  final ProgressRepository progressRepository;
+  final String baseUrl;
+  final String? Function() tokenProvider;
+  final http.Client _client;
+
+  static const _months = [
+    'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', //
+    'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des',
+  ];
 
   @override
   Future<List<BadgeItem>> fetchBadges() async {
-    final summary = await progressRepository.fetchSummary();
-
+    final body = await _request('GET', '/badges');
+    final rows = <String, Map<String, dynamic>>{
+      for (final row in _list(body['items']).whereType<Map<String, dynamic>>())
+        '${row['id']}': row,
+    };
     return [
-      _buildBadge(
-        id: 'pelukis_hebat',
-        name: 'Pelukis Hebat',
-        assetPath: 'assets/badge/pelukis hebat.png',
-        description: 'Tunjukkan kemampuan menggambarmu.',
-        cardColor: const Color(0xFFFFF5D9),
-        requirement: 'Selesaikan 1 tantangan menggambar.',
-        current: summary.sketchesCompleted,
-        target: 1,
-      ),
-      _buildBadge(
-        id: 'kreatif_banget',
-        name: 'Kreatif Banget',
-        assetPath: 'assets/badge/kreatif banget.png',
-        description: 'Ide kreatifmu semakin hebat.',
-        cardColor: const Color(0xFFEEE8FF),
-        requirement: 'Selesaikan 3 Sketch Challenge.',
-        current: summary.sketchesCompleted,
-        target: 3,
-      ),
-      _buildBadge(
-        id: 'penjelajah_cilik',
-        name: 'Penjelajah Cilik',
-        assetPath: 'assets/badge/penjelajah cilik.png',
-        description: 'Jelajahi dunia belajar dengan berani.',
-        cardColor: const Color(0xFFEAF3FF),
-        requirement: 'Kumpulkan 25 poin Jelajah Cilik.',
-        current: summary.totalPoints,
-        target: 25,
-      ),
-      _buildBadge(
-        id: 'master_misi',
-        name: 'Master Misi',
-        assetPath: 'assets/badge/master misi.png',
-        description: 'Kamu jago menyelesaikan misi.',
-        cardColor: const Color(0xFFE7F8ED),
-        requirement: 'Selesaikan 5 Misi.',
-        current: summary.completedMissions,
-        target: 5,
-      ),
-      _buildBadge(
-        id: 'si_jago_cerita',
-        name: 'Si Jago Cerita',
-        assetPath: 'assets/badge/si jago cerita.png',
-        description: 'Ceritakan ide hebatmu.',
-        cardColor: const Color(0xFFFCEBFA),
-        requirement: 'Selesaikan 3 Sketch-to-Story.',
-        current: summary.storiesCreated,
-        target: 3,
-      ),
-      const BadgeItem(
-        id: 'coming_soon',
-        name: 'Coming Soon',
-        assetPath: 'assets/badge/coming soon.png',
-        description: 'Badge baru akan segera hadir.',
-        status: BadgeStatus.comingSoon,
-        cardColor: Color(0xFFEEE8FF),
-        requirement: 'Nantikan update terbaru!',
-      ),
+      for (final badge in badgeCatalog)
+        _toItem(badge, rows[badge.id] ?? const {}),
     ];
   }
 
-  BadgeItem _buildBadge({
-    required String id,
-    required String name,
-    required String assetPath,
-    required String description,
-    required Color cardColor,
-    required String requirement,
-    required int current,
-    required int target,
-  }) {
-    final owned = current >= target;
-    final progress = target > 0 ? (current / target).clamp(0.0, 1.0) : 0.0;
-    return BadgeItem(
-      id: id,
-      name: name,
-      assetPath: assetPath,
-      description: description,
-      status: owned ? BadgeStatus.owned : BadgeStatus.locked,
-      cardColor: cardColor,
-      requirement: requirement,
-      progress: progress,
-      obtainedDate: owned ? 'Terbuka' : null,
+  @override
+  Future<List<BadgeItem>> takeNewBadges() async {
+    final body = await _request('POST', '/badges/check');
+    final ids = _list(body['new_badges']).toSet();
+    return [
+      for (final badge in badgeCatalog)
+        if (ids.contains(badge.id)) badge.toItem(owned: true),
+    ];
+  }
+
+  BadgeItem _toItem(BadgeDefinition badge, Map<String, dynamic> row) {
+    final current = (row['current'] as num?)?.toDouble() ?? 0;
+    final target = (row['target'] as num?)?.toDouble() ?? 0;
+    final date = DateTime.tryParse('${row['obtained_at']}')?.toLocal();
+    return badge.toItem(
+      owned: row['owned'] == true,
+      obtainedDate: date == null
+          ? null
+          : '${date.day} ${_months[date.month - 1]} ${date.year}',
+      progress: target > 0 ? (current / target).clamp(0.0, 1.0) : 0,
     );
+  }
+
+  static List<dynamic> _list(Object? value) => value is List ? value : const [];
+
+  Future<Map<String, dynamic>> _request(String method, String path) async {
+    final token = tokenProvider();
+    if (token == null || token.isEmpty) {
+      throw const AppFailure(
+        message: 'Sesi kamu sudah berakhir. Silakan masuk lagi.',
+        code: 'UNAUTHENTICATED',
+      );
+    }
+    final cleanBase = baseUrl.endsWith('/')
+        ? baseUrl.substring(0, baseUrl.length - 1)
+        : baseUrl;
+    final uri = Uri.parse('$cleanBase$path');
+    final headers = {
+      HttpHeaders.acceptHeader: 'application/json',
+      HttpHeaders.authorizationHeader: 'Bearer $token',
+    };
+
+    final http.Response response;
+    try {
+      response = await (method == 'POST'
+              ? _client.post(uri, headers: headers)
+              : _client.get(uri, headers: headers))
+          .timeout(const Duration(seconds: 15));
+    } on Object {
+      throw const AppFailure(
+        message: 'Tidak bisa menghubungi server. Periksa jaringan kamu.',
+        isRetryable: true,
+      );
+    }
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw appFailureFromResponse(response);
+    }
+    try {
+      return jsonDecode(response.body) as Map<String, dynamic>;
+    } on Object {
+      throw const AppFailure(
+        message: 'Data badge tidak bisa dibaca. Coba lagi.',
+        isRetryable: true,
+      );
+    }
   }
 }

@@ -6,6 +6,7 @@ import 'package:http/testing.dart';
 
 import 'package:sketchoo/core/errors/app_failure.dart';
 import 'package:sketchoo/data/remote/remote_mission_repository.dart';
+import 'package:sketchoo/features/jelajah/models/jelajah_stage_models.dart';
 import 'package:sketchoo/features/missions/models/mission_item.dart';
 
 void main() {
@@ -88,6 +89,41 @@ void main() {
       expect(missions[2].actionLabel, 'Lanjut');
       expect(missions[2].currentProgress, 3);
       expect(missions[2].totalProgress, 5);
+    });
+
+    test('game_key menentukan game dan kategori misi', () async {
+      List<MissionItem>? observed;
+      final repo = RemoteMissionRepository(
+        baseUrl: baseUrl,
+        tokenProvider: () => 'token',
+        onFetched: (missions) => observed = missions,
+        client: MockClient(
+          (_) async => http.Response(
+            jsonEncode({
+              'items': [
+                for (final key in [
+                  'object_recognition',
+                  'counting',
+                  'puzzle',
+                  'game_masa_depan',
+                ])
+                  {'id': key, 'activity_type': 'explore', 'game_key': key},
+              ],
+            }),
+            200,
+          ),
+        ),
+      );
+      final missions = await repo.fetchMissions();
+      expect(missions.map((m) => m.game), [
+        JelajahFeatureKind.kenaliHuruf,
+        JelajahFeatureKind.hitungHewan,
+        JelajahFeatureKind.susunGambar,
+        null,
+      ]);
+      expect(missions[2].category, 'Susun Gambar');
+      expect(missions.last.category, 'Jelajah Cilik');
+      expect(observed, same(missions));
     });
 
     test('tanpa token aktif melempar AppFailure UNAUTHENTICATED', () async {

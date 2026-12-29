@@ -264,8 +264,8 @@ final _routeEntries = <_RouteEntry>[
   ),
   const _RouteEntry(
     group: 'Jelajah Cilik',
-    label: 'Debug TTS Voice',
-    route: AppRoutes.ttsVoiceDebug,
+    label: 'Susun Gambar',
+    route: AppRoutes.susunGambar,
   ),
   // Lainnya
   const _RouteEntry(

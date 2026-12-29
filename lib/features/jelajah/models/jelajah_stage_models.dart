@@ -17,6 +17,14 @@ enum JelajahFeatureKind {
     subtitle: 'Hitung hewan lucu di alam bebas',
     accentColor: Color(0xFF0288D1),
     softBackground: Color(0xFFDEF6FC),
+  ),
+  susunGambar(
+    id: 'susun_gambar',
+    title: 'Susun Gambar',
+    worldTag: 'Dunia Bermain',
+    subtitle: 'Susun kepingan jadi gambar hewan lucu',
+    accentColor: Color(0xFFC2500A),
+    softBackground: Color(0xFFFFEEDD),
   );
 
   const JelajahFeatureKind({
@@ -167,9 +175,53 @@ const hitungHewanStages = [
   ),
 ];
 
+const susunGambarStages = [
+  JelajahStageDefinition(
+    stageNumber: 1,
+    stageId: 'bebek',
+    title: 'Puzzle Bebek',
+    description: 'Susun 4 kepingan jadi bebek di kolam!',
+    rewardPoints: 5,
+    xRatio: 0.58,
+    yRatio: 0.83,
+    previewImage: 'assets/puzzle/bebek.png',
+  ),
+  JelajahStageDefinition(
+    stageNumber: 2,
+    stageId: 'panda',
+    title: 'Puzzle Panda',
+    description: 'Susun 4 kepingan jadi panda lucu!',
+    rewardPoints: 5,
+    xRatio: 0.29,
+    yRatio: 0.67,
+    previewImage: 'assets/puzzle/panda.png',
+  ),
+  JelajahStageDefinition(
+    stageNumber: 3,
+    stageId: 'dinosaurus',
+    title: 'Puzzle Dinosaurus',
+    description: 'Susun 6 kepingan jadi dinosaurus ceria!',
+    rewardPoints: 5,
+    xRatio: 0.57,
+    yRatio: 0.51,
+    previewImage: 'assets/puzzle/dinosaurus.png',
+  ),
+  JelajahStageDefinition(
+    stageNumber: 4,
+    stageId: 'rubah',
+    title: 'Puzzle Rubah',
+    description: 'Susun 9 kepingan jadi rubah di hutan!',
+    rewardPoints: 5,
+    xRatio: 0.31,
+    yRatio: 0.35,
+    previewImage: 'assets/puzzle/rubah.png',
+  ),
+];
+
 List<JelajahStageDefinition> stagesForFeature(JelajahFeatureKind feature) {
   return switch (feature) {
     JelajahFeatureKind.kenaliHuruf => kenaliHurufStages,
     JelajahFeatureKind.hitungHewan => hitungHewanStages,
+    JelajahFeatureKind.susunGambar => susunGambarStages,
   };
 }

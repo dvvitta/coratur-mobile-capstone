@@ -16,6 +16,7 @@ class RemoteSketchToStoryRepository implements SketchToStoryRepository {
   RemoteSketchToStoryRepository({
     required this.baseUrl,
     required this.tokenProvider,
+    this.onStoryCreated,
     http.Client? client,
     GeminiStoryService? fallbackService,
   }) : _client = client ?? http.Client(),
@@ -23,6 +24,9 @@ class RemoteSketchToStoryRepository implements SketchToStoryRepository {
 
   final String baseUrl;
   final String? Function() tokenProvider;
+
+  /// Dipanggil setelah cerita dibuat oleh server (bukan cerita cadangan).
+  final void Function()? onStoryCreated;
   final http.Client _client;
   final GeminiStoryService _fallbackService;
 
@@ -74,6 +78,7 @@ class RemoteSketchToStoryRepository implements SketchToStoryRepository {
         final decoded = jsonDecode(response.body) as Map<String, dynamic>;
         final cerita = CeritaModel.fromJson(decoded, imageFile: imageFile);
         if (cerita.scenes.isNotEmpty) {
+          onStoryCreated?.call();
           return cerita;
         }
       } else {

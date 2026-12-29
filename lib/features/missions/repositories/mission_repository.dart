@@ -1,4 +1,5 @@
 import '../../../core/constants/asset_paths.dart';
+import '../../jelajah/models/jelajah_stage_models.dart';
 import '../models/mission_item.dart';
 
 abstract interface class MissionRepository {
@@ -13,51 +14,51 @@ class MockMissionRepository implements MissionRepository {
     return const [
       MissionItem(
         id: 'mission_1',
-        title: 'Menggambar apel merah',
+        title: 'Selesaikan 1 gambar',
         category: 'Sketch Challenge',
         currentProgress: 0,
         totalProgress: 1,
         reward: 20,
         status: MissionStatus.notStarted,
-        iconPath: AssetPaths.missionApple,
-        actionLabel: 'Mulai',
+        iconPath: AssetPaths.missionPalette,
         activityType: 'sketch_challenge',
       ),
       MissionItem(
         id: 'mission_2',
-        title: 'Selesaikan 3 permainan',
-        category: 'Petualangan hari ini',
+        title: 'Tebak 3 huruf',
+        category: 'Kenali Huruf',
         currentProgress: 3,
         totalProgress: 3,
         reward: 20,
         status: MissionStatus.completed,
-        iconPath: AssetPaths.missionGames,
+        iconPath: AssetPaths.jelajahKenaliHuruf,
         actionLabel: 'Selesai',
         activityType: 'explore',
+        game: JelajahFeatureKind.kenaliHuruf,
       ),
       MissionItem(
         id: 'mission_3',
-        title: 'Ubah gambar jadi cerita',
+        title: 'Buat 1 cerita dari gambarmu',
         category: 'Sketch-to-Story',
         currentProgress: 0,
         totalProgress: 1,
         reward: 30,
         status: MissionStatus.notStarted,
         iconPath: AssetPaths.missionStory,
-        actionLabel: 'Mulai',
         activityType: 'story',
       ),
       MissionItem(
         id: 'mission_4',
-        title: 'Pakai 5 warna berbeda',
-        category: 'Sketch Challenge',
-        currentProgress: 3,
-        totalProgress: 5,
-        reward: 25,
+        title: 'Susun 2 puzzle',
+        category: 'Susun Gambar',
+        currentProgress: 1,
+        totalProgress: 2,
+        reward: 20,
         status: MissionStatus.inProgress,
-        iconPath: AssetPaths.missionPalette,
+        iconPath: AssetPaths.jelajahSusunGambar,
         actionLabel: 'Lanjut',
-        activityType: 'sketch_challenge',
+        activityType: 'explore',
+        game: JelajahFeatureKind.susunGambar,
       ),
     ];
   }

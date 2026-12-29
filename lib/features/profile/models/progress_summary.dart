@@ -6,6 +6,7 @@ class ProgressSummary {
     required this.totalPoints,
     required this.sketchesCompleted,
     required this.storiesCreated,
+    this.unlockedBadgeCount = 0,
   });
 
   final int completedActivitiesToday;
@@ -14,18 +15,10 @@ class ProgressSummary {
   final int sketchesCompleted;
   final int storiesCreated;
 
-  int get totalDrawings => sketchesCompleted + storiesCreated;
+  /// Jumlah badge yang dimiliki menurut backend.
+  final int unlockedBadgeCount;
 
-  /// Menghitung jumlah badge yang sudah terbuka berdasarkan progres.
-  int get unlockedBadgeCount {
-    var count = 0;
-    if (sketchesCompleted >= 1) count++;
-    if (sketchesCompleted >= 3) count++;
-    if (totalPoints >= 5) count++;
-    if (completedMissions >= 1) count++;
-    if (storiesCreated >= 1) count++;
-    return count;
-  }
+  int get totalDrawings => sketchesCompleted + storiesCreated;
 
   /// Level dihitung setiap 25 poin (minimal Level 1).
   int get level => (totalPoints ~/ 25) + 1;

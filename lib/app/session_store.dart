@@ -46,7 +46,12 @@ class SessionStore extends ChangeNotifier {
       }
       final userJson = jsonDecode(userRaw);
       if (userJson is! Map<String, dynamic>) return;
-      _currentUser = AuthUser.fromJson(userJson);
+      final restoredUser = AuthUser.fromJson(userJson);
+      if (!restoredUser.isLearner) {
+        unawaited(_clearPersistedSession());
+        return;
+      }
+      _currentUser = restoredUser;
       _accessToken = token;
       _refreshToken = refresh;
       if (_currentUser?.avatar != null && _currentUser!.avatar!.isNotEmpty) {
@@ -98,6 +103,10 @@ class SessionStore extends ChangeNotifier {
     String? accessToken,
     String? refreshToken,
   }) {
+    if (!user.isLearner) {
+      clear();
+      return;
+    }
     _currentUser = user;
     _accessToken = accessToken;
     if (refreshToken != null) {
@@ -122,6 +131,10 @@ class SessionStore extends ChangeNotifier {
   }
 
   void setUser(AuthUser? user) {
+    if (user != null && !user.isLearner) {
+      clear();
+      return;
+    }
     _currentUser = user;
     if (user?.avatar != null && user!.avatar!.isNotEmpty) {
       _profilePhoto = ProfilePhoto.fromString(user.avatar!);

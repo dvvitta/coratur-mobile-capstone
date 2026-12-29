@@ -1,3 +1,5 @@
+import '../../jelajah/models/jelajah_stage_models.dart';
+
 enum MissionStatus { notStarted, inProgress, completed }
 
 class MissionItem {
@@ -13,6 +15,7 @@ class MissionItem {
     this.actionLabel = 'Mulai',
     this.activityType = 'mixed',
     this.description = '',
+    this.game,
   });
 
   final String id;
@@ -26,6 +29,9 @@ class MissionItem {
   final String actionLabel;
   final String activityType;
   final String description;
+
+  /// Game Jelajah Cilik yang dituju; null bila misi tidak terikat satu game.
+  final JelajahFeatureKind? game;
 
   bool get isCompleted =>
       status == MissionStatus.completed || currentProgress >= totalProgress;

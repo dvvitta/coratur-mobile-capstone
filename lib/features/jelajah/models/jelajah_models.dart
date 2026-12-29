@@ -25,6 +25,13 @@ enum JelajahCategory {
     accent: Color(0xFF1E9638),
     badgeColor: Color(0xFF4ECB71),
     icon: Icons.brush_rounded,
+  ),
+  bermain(
+    label: 'Bermain',
+    chipBackground: Color(0xFFFFEEDD),
+    accent: Color(0xFFC2500A),
+    badgeColor: Color(0xFFF58B3C),
+    icon: Icons.extension_rounded,
   );
 
   const JelajahCategory({

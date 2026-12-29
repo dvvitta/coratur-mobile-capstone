@@ -11,6 +11,7 @@ import '../repositories/explore_repository.dart';
 import '../services/jelajah_progress_service.dart';
 import 'hitung_hewan_screen.dart';
 import 'kenali_huruf_screen.dart';
+import 'susun_gambar_screen.dart';
 
 /// Peta stage level bergaya Sketch Challenge untuk setiap fitur di Jelajah Cilik.
 ///
@@ -136,6 +137,11 @@ class _JelajahStageLevelScreenState extends State<JelajahStageLevelScreen> {
             ),
             JelajahFeatureKind.hitungHewan => HitungHewanScreen(
               level: hitungHewanLevels[safeIndex % hitungHewanLevels.length],
+              exploreRepository: widget.exploreRepository,
+              onStageCompleted: _handleStageCompleted,
+            ),
+            JelajahFeatureKind.susunGambar => SusunGambarScreen(
+              initialLevelIndex: safeIndex,
               exploreRepository: widget.exploreRepository,
               onStageCompleted: _handleStageCompleted,
             ),

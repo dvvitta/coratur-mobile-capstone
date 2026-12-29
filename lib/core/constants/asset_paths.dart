@@ -84,6 +84,7 @@ abstract final class AssetPaths {
       'assets/background/sketch_level_landscape.jpg';
   static const historyCrayon = 'assets/images/krayon history.png';
   static const historyCrayonMascot = 'assets/images/krayon ungu ceria.png';
+  static const jelajahSusunGambar = 'assets/puzzle/susun_gambar.png';
   static const bebekBackground = 'assets/hitung_hewan/bebek.png';
   static const hitungHewanKucing = 'assets/hitung_hewan/Kucing.png';
   static const hitungHewanIkan = 'assets/hitung_hewan/ikan.png';

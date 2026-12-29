@@ -183,6 +183,15 @@ class JelajahProgressService {
 
   static String? _matchStageKeyFromTitle(String title) {
     final lower = title.toLowerCase();
+    // Dicek lebih dulu karena puzzle juga memakai nama hewan (mis. bebek).
+    if (lower.contains('puzzle')) {
+      for (final stage in susunGambarStages) {
+        if (lower.contains(stage.stageId)) {
+          return stageKey(JelajahFeatureKind.susunGambar, stage.stageId);
+        }
+      }
+      return null;
+    }
     if (lower.contains('bebek')) {
       return stageKey(JelajahFeatureKind.hitungHewan, 'bebek');
     }

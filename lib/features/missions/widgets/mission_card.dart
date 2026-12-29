@@ -114,12 +114,14 @@ class MissionCard extends StatelessWidget {
         color: Colors.white,
         borderRadius: BorderRadius.circular(compact ? 12 : 16),
       ),
+      clipBehavior: Clip.antiAlias,
       child: Center(
         child: Image.asset(
           mission.iconPath,
-          width: imgSize,
-          height: imgSize,
-          fit: BoxFit.contain,
+          // Gambar game berupa ilustrasi lebar, jadi memenuhi kotaknya.
+          width: mission.game == null ? imgSize : size,
+          height: mission.game == null ? imgSize : size,
+          fit: mission.game == null ? BoxFit.contain : BoxFit.cover,
           errorBuilder: (_, _, _) => Icon(
             Icons.task_alt_rounded,
             color: const Color(0xFF6342E8),

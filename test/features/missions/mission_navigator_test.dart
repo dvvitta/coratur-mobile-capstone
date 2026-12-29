@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sketchoo/core/constants/app_routes.dart';
 import 'package:sketchoo/core/constants/asset_paths.dart';
+import 'package:sketchoo/features/jelajah/models/jelajah_stage_models.dart';
 import 'package:sketchoo/features/missions/models/mission_item.dart';
 import 'package:sketchoo/features/missions/utils/mission_navigator.dart';
 
@@ -94,5 +95,36 @@ void main() {
     await tester.tap(find.text('Tutup'));
     await tester.pumpAndSettle();
     expect(returned, isTrue);
+  });
+
+  testWidgets('misi satu game membuka peta stage game itu', (tester) async {
+    Object? arguments;
+    await tester.pumpWidget(
+      MaterialApp(
+        onGenerateRoute: (settings) {
+          if (settings.name == AppRoutes.jelajahStageLevels) {
+            arguments = settings.arguments;
+          }
+          return MaterialPageRoute(builder: (_) => const Scaffold());
+        },
+      ),
+    );
+    openMissionTask(
+      tester.element(find.byType(Scaffold)),
+      const MissionItem(
+        id: 'm1',
+        title: 'Susun 2 puzzle',
+        category: 'Susun Gambar',
+        currentProgress: 0,
+        totalProgress: 2,
+        reward: 20,
+        status: MissionStatus.notStarted,
+        iconPath: AssetPaths.missionGames,
+        activityType: 'explore',
+        game: JelajahFeatureKind.susunGambar,
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(arguments, JelajahFeatureKind.susunGambar);
   });
 }

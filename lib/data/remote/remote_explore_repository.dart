@@ -12,11 +12,15 @@ class RemoteExploreRepository implements ExploreRepository {
   RemoteExploreRepository({
     required this.baseUrl,
     required this.tokenProvider,
+    this.onCorrectAnswer,
     http.Client? client,
   }) : _client = client ?? http.Client();
 
   final String baseUrl;
   final String? Function() tokenProvider;
+
+  /// Dipanggil setelah jawaban benar tersimpan di server.
+  final void Function()? onCorrectAnswer;
   final http.Client _client;
 
   String get _cleanBase => baseUrl.endsWith('/')
@@ -124,6 +128,7 @@ class RemoteExploreRepository implements ExploreRepository {
           .timeout(const Duration(seconds: 15)),
     );
     final decoded = jsonDecode(response.body) as Map<String, dynamic>;
+    if (decoded['is_correct'] == true) onCorrectAnswer?.call();
     return ExploreAttemptResult(
       attemptId: (decoded['attempt_id'] as String?) ?? '',
       isCorrect: decoded['is_correct'] == true,
