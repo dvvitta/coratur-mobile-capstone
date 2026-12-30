@@ -1,23 +1,25 @@
 import 'dart:io';
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../models/cerita_model.dart';
+import '../services/drawing_cutout.dart';
+import 'story_character.dart';
 
 /// Panggung cerita animasi interaktif untuk halaman [CeritaScreen].
 ///
 /// Menampilkan latar belakang bertema [sceneTheme] dengan gerak ambient halus,
-/// gambar anak (dari [cutoutImageUrl] atau [imageFile]) yang bergerak sesuai
-/// [motionType], serta reaksi membal + partikel bintang saat diketuk.
+/// gambar anak dari [imageFile] tanpa kertasnya yang bergerak sesuai
+/// [motionType], serta lompatan berputar + bintang saat diketuk.
 class AnimatedStoryStage extends StatefulWidget {
   const AnimatedStoryStage({
     super.key,
     required this.imageFile,
     required this.sceneTheme,
     required this.motionType,
-    this.cutoutImageUrl,
     this.isPlaying = false,
     this.sceneIndex = 0,
     this.totalScenes = 1,
@@ -25,7 +27,6 @@ class AnimatedStoryStage extends StatefulWidget {
   });
 
   final File imageFile;
-  final String? cutoutImageUrl;
   final StorySceneTheme sceneTheme;
   final StoryMotionType motionType;
   final bool isPlaying;
@@ -42,6 +43,10 @@ class _AnimatedStoryStageState extends State<AnimatedStoryStage>
   late final AnimationController _ambientCtrl;
   late final AnimationController _motionCtrl;
   late final AnimationController _tapCtrl;
+  late final AnimationController _enterCtrl;
+  ui.Image? _character;
+  bool _characterFailed = false;
+  bool _tapped = false;
 
   @override
   void initState() {
@@ -58,8 +63,30 @@ class _AnimatedStoryStageState extends State<AnimatedStoryStage>
 
     _tapCtrl = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 520),
+      duration: const Duration(milliseconds: 900),
     );
+    _enterCtrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1100),
+    );
+    _loadCharacter();
+  }
+
+  Future<void> _loadCharacter() async {
+    final file = widget.imageFile;
+    final image = kIsWeb || file.path.isEmpty
+        ? null
+        : await DrawingCutout.load(file);
+    if (!mounted || file.path != widget.imageFile.path) {
+      image?.dispose();
+      return;
+    }
+    setState(() {
+      _character?.dispose();
+      _character = image;
+      _characterFailed = image == null;
+    });
+    _enterCtrl.forward(from: 0);
   }
 
   @override
@@ -70,20 +97,28 @@ class _AnimatedStoryStageState extends State<AnimatedStoryStage>
         ..duration = _durationForMotion(widget.motionType)
         ..repeat();
     }
+    if (oldWidget.imageFile.path != widget.imageFile.path) {
+      _loadCharacter();
+    } else if (oldWidget.sceneIndex != widget.sceneIndex &&
+        !_enterCtrl.isAnimating) {
+      // Muncul lagi dengan membal di adegan baru.
+      _enterCtrl.forward(from: 0.12);
+    }
   }
 
   Duration _durationForMotion(StoryMotionType motion) {
     return switch (motion) {
-      StoryMotionType.idleBounce => const Duration(milliseconds: 2200),
-      StoryMotionType.walkHop => const Duration(milliseconds: 1400),
-      StoryMotionType.driveSlide => const Duration(milliseconds: 3000),
-      StoryMotionType.flyFloat => const Duration(milliseconds: 2600),
-      StoryMotionType.swimWave => const Duration(milliseconds: 2400),
-      StoryMotionType.celebrateSpin => const Duration(milliseconds: 1500),
+      StoryMotionType.idleBounce => const Duration(milliseconds: 3200),
+      StoryMotionType.walkHop => const Duration(milliseconds: 4200),
+      StoryMotionType.driveSlide => const Duration(milliseconds: 4200),
+      StoryMotionType.flyFloat => const Duration(milliseconds: 4600),
+      StoryMotionType.swimWave => const Duration(milliseconds: 4600),
+      StoryMotionType.celebrateSpin => const Duration(milliseconds: 2400),
     };
   }
 
   void _handleCharacterTap() {
+    if (!_tapped) setState(() => _tapped = true);
     _tapCtrl.forward(from: 0);
     widget.onCharacterTap?.call();
   }
@@ -93,6 +128,8 @@ class _AnimatedStoryStageState extends State<AnimatedStoryStage>
     _ambientCtrl.dispose();
     _motionCtrl.dispose();
     _tapCtrl.dispose();
+    _enterCtrl.dispose();
+    _character?.dispose();
     super.dispose();
   }
 
@@ -104,13 +141,19 @@ class _AnimatedStoryStageState extends State<AnimatedStoryStage>
         child: AspectRatio(
           aspectRatio: 16 / 9,
           child: AnimatedBuilder(
-            animation: Listenable.merge([_ambientCtrl, _motionCtrl, _tapCtrl]),
+            animation: Listenable.merge([
+              _ambientCtrl,
+              _motionCtrl,
+              _tapCtrl,
+              _enterCtrl,
+            ]),
             builder: (context, _) {
               final palette = _StagePalette.fromTheme(widget.sceneTheme);
-              final motionPose = _computeMotionPose(
+              final pose = CharacterPose.at(
                 motion: widget.motionType,
                 t: _motionCtrl.value,
                 tapT: _tapCtrl.value,
+                enterT: _enterCtrl.value,
                 isPlaying: widget.isPlaying,
               );
 
@@ -137,63 +180,14 @@ class _AnimatedStoryStageState extends State<AnimatedStoryStage>
                     ),
                   ),
 
-                  // Layer 2: Bayangan lembut di bawah karakter
-                  Align(
-                    alignment: const Alignment(0, 0.72),
-                    child: Transform.translate(
-                      offset: Offset(motionPose.dx, 0),
-                      child: Transform.scale(
-                        scaleX: motionPose.shadowScale,
-                        scaleY: 0.35,
-                        child: Container(
-                          width: 96,
-                          height: 36,
-                          decoration: BoxDecoration(
-                            color: Colors.black.withValues(alpha: 0.16),
-                            borderRadius: BorderRadius.circular(48),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-
-                  // Layer 3: Karakter gambar anak yang bergerak & interaktif
-                  Center(
-                    child: GestureDetector(
-                      onTap: _handleCharacterTap,
-                      behavior: HitTestBehavior.opaque,
-                      child: Transform.translate(
-                        offset: Offset(motionPose.dx, motionPose.dy),
-                        child: Transform.rotate(
-                          angle: motionPose.rotation,
-                          child: Transform.scale(
-                            scaleX: motionPose.scaleX,
-                            scaleY: motionPose.scaleY,
-                            child: _CharacterArtwork(
-                              imageFile: widget.imageFile,
-                              cutoutImageUrl: widget.cutoutImageUrl,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-
-                  // Layer 4: Partikel bintang saat diketuk / celebrate
-                  if (_tapCtrl.isAnimating ||
-                      widget.motionType == StoryMotionType.celebrateSpin)
-                    IgnorePointer(
-                      child: CustomPaint(
-                        painter: _SparkleBurstPainter(
-                          progress: _tapCtrl.isAnimating
-                              ? _tapCtrl.value
-                              : _motionCtrl.value,
-                          isTapBurst: _tapCtrl.isAnimating,
-                        ),
-                      ),
+                  // Layer 2: Karakter dari gambar anak beserta efek geraknya
+                  if (_character != null || _characterFailed)
+                    LayoutBuilder(
+                      builder: (context, constraints) =>
+                          _buildCharacter(constraints.biggest, pose),
                     ),
 
-                  // Layer 5: Badge adegan & petunjuk interaksi
+                  // Layer 3: Badge adegan & petunjuk interaksi
                   Positioned(
                     top: 10,
                     left: 10,
@@ -202,13 +196,15 @@ class _AnimatedStoryStageState extends State<AnimatedStoryStage>
                           'Adegan ${widget.sceneIndex + 1}/${widget.totalScenes}',
                     ),
                   ),
-                  const Positioned(
-                    bottom: 10,
-                    right: 10,
-                    child: _StageBadge(
-                      label: 'Ketuk gambar ✨',
+                  // Petunjuk hilang setelah dicoba supaya panggungnya lega.
+                  if (!_tapped)
+                    const Positioned(
+                      bottom: 10,
+                      right: 10,
+                      child: IgnorePointer(
+                        child: _StageBadge(label: 'Ketuk gambar ✨'),
+                      ),
                     ),
-                  ),
                 ],
               );
             },
@@ -217,94 +213,53 @@ class _AnimatedStoryStageState extends State<AnimatedStoryStage>
       ),
     );
   }
-}
 
-class _CharacterArtwork extends StatelessWidget {
-  const _CharacterArtwork({
-    required this.imageFile,
-    this.cutoutImageUrl,
-  });
-
-  final File imageFile;
-  final String? cutoutImageUrl;
-
-  @override
-  Widget build(BuildContext context) {
-    final hasCutout = cutoutImageUrl != null && cutoutImageUrl!.isNotEmpty;
-    final hasLocalFile =
-        !kIsWeb && imageFile.path.isNotEmpty && imageFile.existsSync();
-
-    if (hasCutout) {
-      return ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 150, maxHeight: 130),
-        child: Image.network(
-          cutoutImageUrl!,
-          fit: BoxFit.contain,
-          errorBuilder: (_, _, _) => _buildLocalOrPlaceholder(hasLocalFile),
-        ),
-      );
-    }
-
-    return _buildLocalOrPlaceholder(hasLocalFile);
-  }
-
-  Widget _buildLocalOrPlaceholder(bool hasLocalFile) {
-    if (!hasLocalFile) {
-      return Container(
-        width: 112,
-        height: 112,
-        decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.92),
-          borderRadius: BorderRadius.circular(24),
-          border: Border.all(color: Colors.white, width: 4),
-          boxShadow: [
-            BoxShadow(
-              color: const Color(0xFF4B32A8).withValues(alpha: 0.16),
-              blurRadius: 14,
-              offset: const Offset(0, 6),
+  Widget _buildCharacter(Size stage, CharacterPose pose) {
+    final image = _character;
+    final box = image == null
+        ? Size.square(stage.height * 0.42)
+        : characterSize(
+            stage,
+            Size(image.width.toDouble(), image.height.toDouble()),
+          );
+    final area = Rect.fromCenter(
+      center: pose.centerIn(stage, box),
+      width: box.width,
+      height: box.height,
+    );
+    return Stack(
+      children: [
+        Positioned.fill(
+          child: CustomPaint(
+            painter: StoryTrailPainter(
+              motion: widget.motionType,
+              progress: _motionCtrl.value,
+              tapProgress: _tapCtrl.value,
+              character: area,
             ),
-          ],
-        ),
-        child: const Center(
-          child: Icon(
-            Icons.auto_awesome_rounded,
-            size: 50,
-            color: Color(0xFF7C4DFF),
+            foregroundPainter: image == null
+                ? null
+                : StoryCharacterPainter(image: image, pose: pose),
           ),
         ),
-      );
-    }
-
-    return Container(
-      constraints: const BoxConstraints(maxWidth: 146, maxHeight: 126),
-      padding: const EdgeInsets.all(5),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF4B32A8).withValues(alpha: 0.18),
-            blurRadius: 14,
-            offset: const Offset(0, 6),
-          ),
-        ],
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(15),
-        child: Image.file(
-          imageFile,
-          fit: BoxFit.contain,
-          errorBuilder: (_, _, _) => const SizedBox(
-            width: 96,
-            height: 96,
-            child: Icon(
-              Icons.broken_image_rounded,
-              size: 42,
-              color: Color(0xFFDDD5FF),
-            ),
+        Positioned.fromRect(
+          // Gambar kecil tetap mudah diketuk jari anak.
+          rect: area.inflate(14),
+          child: GestureDetector(
+            key: const Key('story_character'),
+            behavior: HitTestBehavior.opaque,
+            onTap: _handleCharacterTap,
+            child: image == null
+                ? FittedBox(
+                    child: Icon(
+                      Icons.auto_awesome_rounded,
+                      color: const Color(0xFF7C4DFF).withValues(alpha: 0.9),
+                    ),
+                  )
+                : null,
           ),
         ),
-      ),
+      ],
     );
   }
 }
@@ -340,92 +295,6 @@ class _StageBadge extends StatelessWidget {
       ),
     );
   }
-}
-
-class _MotionPose {
-  const _MotionPose({
-    this.dx = 0,
-    this.dy = 0,
-    this.rotation = 0,
-    this.scaleX = 1,
-    this.scaleY = 1,
-    this.shadowScale = 1,
-  });
-
-  final double dx;
-  final double dy;
-  final double rotation;
-  final double scaleX;
-  final double scaleY;
-  final double shadowScale;
-}
-
-_MotionPose _computeMotionPose({
-  required StoryMotionType motion,
-  required double t,
-  required double tapT,
-  required bool isPlaying,
-}) {
-  final phase = t * 2 * math.pi;
-  final energy = isPlaying ? 1.15 : 0.85;
-
-  double dx = 0;
-  double dy = 0;
-  double rotation = 0;
-  double scaleX = 1;
-  double scaleY = 1;
-
-  switch (motion) {
-    case StoryMotionType.idleBounce:
-      dy = -math.sin(phase) * 5 * energy;
-      final breath = math.sin(phase) * 0.03;
-      scaleX = 1 + breath;
-      scaleY = 1 - breath * 0.7;
-    case StoryMotionType.walkHop:
-      final hop = math.sin(phase * 2).abs();
-      dx = math.sin(phase) * 26 * energy;
-      dy = -hop * 16 * energy;
-      rotation = math.cos(phase * 2) * 0.07;
-    case StoryMotionType.driveSlide:
-      dx = math.sin(phase) * 44 * energy;
-      dy = -math.sin(phase * 6).abs() * 3.0;
-      rotation = math.cos(phase) * 0.04;
-    case StoryMotionType.flyFloat:
-      dx = math.sin(phase) * 22 * energy;
-      dy = -12 - math.sin(phase * 2) * 12 * energy;
-      rotation = math.cos(phase) * 0.08;
-    case StoryMotionType.swimWave:
-      dx = math.sin(phase) * 30 * energy;
-      dy = math.sin(phase * 2) * 8 * energy;
-      rotation = math.sin(phase * 2) * 0.09;
-    case StoryMotionType.celebrateSpin:
-      final jump = math.sin(phase * 2).abs();
-      dy = -jump * 18 * energy;
-      rotation = math.sin(phase * 2) * 0.14;
-      scaleX = 1 + jump * 0.07;
-      scaleY = 1 + jump * 0.07;
-  }
-
-  // Reaksi ekstra saat anak mengetuk gambar karakter.
-  if (tapT > 0 && tapT < 1) {
-    final pop = math.sin(tapT * math.pi);
-    dy -= pop * 22;
-    scaleX += pop * 0.18;
-    scaleY += pop * 0.18;
-    rotation += math.sin(tapT * math.pi * 4) * 0.12 * (1 - tapT);
-  }
-
-  final heightRatio = (-dy / 36).clamp(0.0, 0.45);
-  final shadowScale = (1 - heightRatio).clamp(0.55, 1.05);
-
-  return _MotionPose(
-    dx: dx,
-    dy: dy,
-    rotation: rotation,
-    scaleX: scaleX,
-    scaleY: scaleY,
-    shadowScale: shadowScale,
-  );
 }
 
 class _StagePalette {
@@ -631,43 +500,5 @@ class _StageBackgroundPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _StageBackgroundPainter oldDelegate) {
     return oldDelegate.progress != progress || oldDelegate.theme != theme;
-  }
-}
-
-class _SparkleBurstPainter extends CustomPainter {
-  const _SparkleBurstPainter({
-    required this.progress,
-    required this.isTapBurst,
-  });
-
-  final double progress;
-  final bool isTapBurst;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final center = Offset(size.width / 2, size.height / 2);
-    final radius = isTapBurst ? 36 + progress * 58 : 66.0;
-    final opacity = isTapBurst
-        ? (1 - progress).clamp(0.0, 1.0)
-        : (0.4 + 0.4 * math.sin(progress * 2 * math.pi).abs());
-
-    final paint = Paint()
-      ..color = const Color(0xFFFFD54F).withValues(alpha: opacity);
-
-    const count = 8;
-    for (var i = 0; i < count; i++) {
-      final angle = (i / count) * 2 * math.pi + (isTapBurst ? 0 : progress * 2);
-      final pos = Offset(
-        center.dx + math.cos(angle) * radius,
-        center.dy + math.sin(angle) * radius * 0.72,
-      );
-      canvas.drawCircle(pos, isTapBurst ? 4.5 * (1 - progress * 0.4) : 3.5, paint);
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _SparkleBurstPainter oldDelegate) {
-    return oldDelegate.progress != progress ||
-        oldDelegate.isTapBurst != isTapBurst;
   }
 }

@@ -93,6 +93,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 200));
 
       expect(tapped, isTrue);
+      expect(find.text('Ketuk gambar ✨'), findsNothing);
       expect(tester.takeException(), isNull);
     });
   });

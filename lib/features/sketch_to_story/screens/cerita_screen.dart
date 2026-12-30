@@ -203,7 +203,6 @@ class _CeritaBody extends StatelessWidget {
                   children: [
                     AnimatedStoryStage(
                       imageFile: cerita.imageFile,
-                      cutoutImageUrl: cerita.cutoutImageUrl,
                       sceneTheme: controller.activeScene.sceneTheme,
                       motionType: controller.activeScene.motionType,
                       isPlaying: controller.isPlaying,
@@ -252,7 +251,6 @@ class _CeritaBody extends StatelessWidget {
             children: [
               AnimatedStoryStage(
                 imageFile: cerita.imageFile,
-                cutoutImageUrl: cerita.cutoutImageUrl,
                 sceneTheme: controller.activeScene.sceneTheme,
                 motionType: controller.activeScene.motionType,
                 isPlaying: controller.isPlaying,
