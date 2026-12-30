@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../../core/services/sfx_service.dart';
 import '../../../core/constants/app_routes.dart';
 import '../../../core/constants/asset_paths.dart';
 import '../../../core/errors/app_failure.dart';
@@ -153,6 +154,7 @@ class _SketchChallengeLevelScreenState
 
   void _onLevelTap(LevelItem level) {
     if (level.status == LevelStatus.locked) {
+      SfxService.instance.play(Sfx.locked);
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text(
@@ -174,6 +176,7 @@ class _SketchChallengeLevelScreenState
   }
 
   void _onGiftTap() {
+    SfxService.instance.play(Sfx.locked);
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
         content: Text(

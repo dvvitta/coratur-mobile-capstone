@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../core/responsive/app_layout_mode.dart';
+import '../../../core/services/background_music.dart';
 import '../models/susun_gambar_level.dart';
 import '../repositories/explore_repository.dart';
 import '../widgets/hitung_hewan_layout.dart';
@@ -52,7 +53,7 @@ class _SusunGambarScreenState extends State<SusunGambarScreen> {
   @override
   void initState() {
     super.initState();
-    unawaited(_playBackgroundMusic());
+    unawaited(BackgroundMusic.play(_backgroundPlayer, volume: 0.30));
     unawaited(_remoteQuestions);
   }
 
@@ -61,16 +62,6 @@ class _SusunGambarScreenState extends State<SusunGambarScreen> {
     _popupTimer?.cancel();
     _backgroundPlayer.dispose();
     super.dispose();
-  }
-
-  Future<void> _playBackgroundMusic() async {
-    try {
-      await _backgroundPlayer.setReleaseMode(ReleaseMode.loop);
-      await _backgroundPlayer.setVolume(0.30);
-      await _backgroundPlayer.play(AssetSource('backsound/sound_jelajah.mp3'));
-    } catch (error) {
-      debugPrint('[SusunGambar] background music error: $error');
-    }
   }
 
   Future<List<ExploreQuestion>> _loadRemoteQuestions() async {

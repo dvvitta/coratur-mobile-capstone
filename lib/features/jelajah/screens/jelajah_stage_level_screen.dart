@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../../core/services/sfx_service.dart';
 import '../../../core/constants/asset_paths.dart';
 import '../../../core/responsive/app_layout_mode.dart';
 import '../../sketch_challenge/widgets/level_gift_node.dart';
@@ -100,6 +101,7 @@ class _JelajahStageLevelScreenState extends State<JelajahStageLevelScreen> {
 
   void _onStageTap(JelajahStageState stage) {
     if (stage.status == JelajahStageStatus.locked) {
+      SfxService.instance.play(Sfx.locked);
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
@@ -160,6 +162,7 @@ class _JelajahStageLevelScreenState extends State<JelajahStageLevelScreen> {
   void _onGiftTap() {
     final completed = _stages.where((s) => s.isCompleted).length;
     final allDone = completed >= _stages.length && _stages.isNotEmpty;
+    SfxService.instance.play(allDone ? Sfx.success : Sfx.locked);
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(

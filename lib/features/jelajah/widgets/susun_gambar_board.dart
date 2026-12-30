@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../../core/services/sfx_service.dart';
 import '../../../core/widgets/success_celebration.dart';
 import '../models/susun_gambar_level.dart';
 
@@ -55,6 +56,7 @@ class _SusunGambarBoardState extends State<SusunGambarBoard> {
   void _startDrag(int piece, Offset center) {
     if (_placed.contains(piece)) return;
     HapticFeedback.selectionClick();
+    SfxService.instance.play(Sfx.pick);
     setState(() {
       _dragCenters[piece] = center;
       _paintOrder
@@ -96,12 +98,14 @@ class _SusunGambarBoardState extends State<SusunGambarBoard> {
 
     if (isCorrect) {
       HapticFeedback.mediumImpact();
+      SfxService.instance.play(Sfx.snap);
       if (_placed.length == widget.level.pieceCount) {
         widget.onCompleted();
       } else {
         widget.onPiecePlaced?.call();
       }
     } else if (geometry.board.contains(center)) {
+      SfxService.instance.play(Sfx.wrong);
       widget.onWrongDrop?.call();
     }
   }

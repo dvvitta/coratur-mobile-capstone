@@ -6,6 +6,8 @@ import 'package:flutter/services.dart';
 import '../../../core/constants/app_routes.dart';
 import '../../../core/constants/asset_paths.dart';
 import '../../../core/responsive/app_layout_mode.dart';
+import '../../../core/services/sfx_service.dart';
+import '../../../core/widgets/sfx_widgets.dart';
 import '../../../core/widgets/success_celebration.dart';
 import '../models/sketch_challenge_models.dart';
 import '../services/sketch_canvas_exporter.dart';
@@ -63,7 +65,9 @@ class SketchChallengeResultScreen extends StatelessWidget {
       ),
       child: Scaffold(
         backgroundColor: const Color(0xFFE9DDFC),
-        body: Stack(
+        body: SfxOnAppear(
+          sfx: Sfx.forStars(starsEarned),
+          child: Stack(
           fit: StackFit.expand,
           children: [
             LayoutBuilder(
@@ -245,6 +249,7 @@ class SketchChallengeResultScreen extends StatelessWidget {
             // Makin banyak bintang, makin meriah.
             if (_hasStars) SuccessConfetti(pieces: 50 * starsEarned),
           ],
+        ),
         ),
       ),
     );

@@ -1,9 +1,13 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../core/constants/app_routes.dart';
 import '../../../core/responsive/app_layout_mode.dart';
 import '../../../core/errors/app_failure.dart';
+import '../../../core/services/background_music.dart';
+import '../../../core/services/sfx_service.dart';
 import '../../badges/repositories/badge_repository.dart';
 import '../../badges/screens/badge_collection_screen.dart';
 import '../../home/widgets/home_background.dart';
@@ -80,8 +84,6 @@ class ProfileScreen extends StatefulWidget {
 }
 
 class _ProfileScreenState extends State<ProfileScreen> {
-  bool _isSoundEnabled = true;
-  bool _isMusicEnabled = true;
   String? _joinedClassName;
   String? _joinedTeacherName;
   late final ProfilePhotoService _photoService;
@@ -191,15 +193,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
       (_isDefaultMock ? 1 : 0);
 
   void _onToggleSound(bool value) {
-    setState(() {
-      _isSoundEnabled = value;
-    });
+    setState(() => unawaited(SfxService.instance.setEnabled(value)));
   }
 
   void _onToggleMusic(bool value) {
-    setState(() {
-      _isMusicEnabled = value;
-    });
+    setState(() => unawaited(BackgroundMusic.setEnabled(value)));
   }
 
   Future<void> _onOpenClassroomCode() async {
@@ -337,8 +335,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
               badges: _badges,
               joinedClassName: _joinedClassName,
               joinedTeacherName: _joinedTeacherName,
-              isSoundEnabled: _isSoundEnabled,
-              isMusicEnabled: _isMusicEnabled,
+              isSoundEnabled: SfxService.instance.enabled,
+              isMusicEnabled: BackgroundMusic.enabled,
               isEmbedded: widget.isEmbedded,
             );
             final actions = ProfileLayoutActions(

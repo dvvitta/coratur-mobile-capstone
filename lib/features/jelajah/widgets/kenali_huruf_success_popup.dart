@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/services/sfx_service.dart';
 import '../../../core/widgets/success_celebration.dart';
 
 class KenaliHurufSuccessPopup extends StatelessWidget {
@@ -16,6 +17,7 @@ class KenaliHurufSuccessPopup extends StatelessWidget {
   Widget build(BuildContext context) => ColoredBox(
     color: const Color(0x88000000),
     child: SuccessStage(
+      sfx: Sfx.success,
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 380),
         child: Container(

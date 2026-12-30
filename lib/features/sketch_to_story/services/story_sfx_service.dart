@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart';
 
+import '../../../core/services/sfx_service.dart';
 import '../models/cerita_model.dart';
 
 /// Layanan efek suara (SFX) ringan untuk panggung cerita interaktif.
@@ -19,6 +20,8 @@ class StorySfxService {
 
   Future<void> play(StorySfxType sfx) async {
     if (_disposed || sfx == StorySfxType.none) return;
+    if (!SfxService.instance.enabled) return;
+    SfxService.instance.skipTap();
     try {
       final bytes = _cache.putIfAbsent(sfx, () => buildWavBytes(sfx));
       await _player.stop();

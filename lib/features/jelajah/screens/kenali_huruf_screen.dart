@@ -6,6 +6,8 @@ import 'package:flutter/material.dart';
 
 import '../../../core/constants/app_routes.dart';
 import '../../../core/responsive/app_layout_mode.dart';
+import '../../../core/services/background_music.dart';
+import '../../../core/services/sfx_service.dart';
 import '../../../core/services/tts_service.dart';
 import '../repositories/explore_repository.dart';
 import '../widgets/kenali_huruf_letter_button.dart';
@@ -58,7 +60,7 @@ class _KenaliHurufScreenState extends State<KenaliHurufScreen> {
     super.initState();
     _question = widget.initialQuestionIndex % questions.length;
     _tts.addListener(_onTtsStatusChanged);
-    _playBackgroundMusic();
+    unawaited(BackgroundMusic.play(_backgroundPlayer, volume: 0.25));
     _questionsLoadFuture = _loadRemoteQuestions();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _speakWithMusicDucked(questions[_question].$3);
@@ -110,16 +112,6 @@ class _KenaliHurufScreenState extends State<KenaliHurufScreen> {
       );
     } on Object {
       // Abaikan error sinkronisasi latar.
-    }
-  }
-
-  Future<void> _playBackgroundMusic() async {
-    try {
-      await _backgroundPlayer.setReleaseMode(ReleaseMode.loop);
-      await _backgroundPlayer.setVolume(0.25);
-      await _backgroundPlayer.play(AssetSource('backsound/sound_jelajah.mp3'));
-    } catch (error) {
-      debugPrint('[KenaliHuruf] background music error: $error');
     }
   }
 
@@ -202,6 +194,7 @@ class _KenaliHurufScreenState extends State<KenaliHurufScreen> {
 
   Future<void> choose(String l) async {
     final correct = l == questions[_question].$1;
+    SfxService.instance.play(correct ? Sfx.correct : Sfx.wrong);
     await _tts.stop();
     if (!mounted) return;
     if (correct) {

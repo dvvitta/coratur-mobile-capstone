@@ -1,8 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 import 'app/app_dependencies.dart';
 import 'app/sketchoo_app.dart';
+import 'core/services/background_music.dart';
+import 'core/services/sfx_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -22,6 +26,9 @@ Future<void> main() async {
     googleWebClientId: dotenv.env['GOOGLE_WEB_CLIENT_ID'],
   );
   await dependencies.sessionStore.restore();
+
+  await BackgroundMusic.loadSetting();
+  unawaited(SfxService.instance.initialize());
 
   runApp(SketchooApp(dependencies: dependencies));
 }

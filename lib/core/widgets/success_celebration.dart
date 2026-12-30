@@ -2,6 +2,9 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../services/sfx_service.dart';
+import 'sfx_widgets.dart';
+
 /// Warna confetti; cerah tetapi tetap senada dengan tema aplikasi.
 const _confettiColors = [
   Color(0xFFFFC928),
@@ -18,20 +21,31 @@ const _confettiColors = [
 /// Dengan [celebrate] false hanya kartunya yang melompat masuk, misalnya untuk
 /// popup jawaban salah.
 class SuccessStage extends StatelessWidget {
-  const SuccessStage({super.key, required this.child, this.celebrate = true});
+  const SuccessStage({
+    super.key,
+    required this.child,
+    required this.sfx,
+    this.celebrate = true,
+  });
 
   final Widget child;
+
+  /// Diputar sekali saat panggung muncul.
+  final Sfx sfx;
   final bool celebrate;
 
   @override
   Widget build(BuildContext context) {
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        if (celebrate) const _OneShot(painter: _RaysPainter.new),
-        Center(child: _PopIn(child: child)),
-        if (celebrate) const SuccessConfetti(),
-      ],
+    return SfxOnAppear(
+      sfx: sfx,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          if (celebrate) const _OneShot(painter: _RaysPainter.new),
+          Center(child: _PopIn(child: child)),
+          if (celebrate) const SuccessConfetti(),
+        ],
+      ),
     );
   }
 }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/constants/app_routes.dart';
+import '../../../core/services/sfx_service.dart';
 import '../../../core/widgets/success_celebration.dart';
 import '../controllers/badge_celebration_controller.dart';
 
@@ -35,6 +36,7 @@ class BadgeCelebrationHost extends StatelessWidget {
     BadgeCelebration(:final badge) => _CelebrationPopup(
       key: ValueKey('badge_${badge.id}'),
       cardKey: const Key('badge_celebration'),
+      sfx: Sfx.badge,
       headline: 'Kamu dapat badge baru!',
       imagePath: badge.assetPath,
       name: badge.name,
@@ -49,6 +51,7 @@ class BadgeCelebrationHost extends StatelessWidget {
     MissionCelebration(:final mission) => _CelebrationPopup(
       key: ValueKey('mission_${mission.id}'),
       cardKey: const Key('mission_celebration'),
+      sfx: Sfx.mission,
       headline: 'Misi selesai!',
       imagePath: mission.iconPath,
       name: mission.title,
@@ -63,6 +66,7 @@ class _CelebrationPopup extends StatelessWidget {
   const _CelebrationPopup({
     super.key,
     required this.cardKey,
+    required this.sfx,
     required this.headline,
     required this.imagePath,
     required this.name,
@@ -73,6 +77,7 @@ class _CelebrationPopup extends StatelessWidget {
   });
 
   final Key cardKey;
+  final Sfx sfx;
   final String headline;
   final String imagePath;
   final String name;
@@ -91,6 +96,7 @@ class _CelebrationPopup extends StatelessWidget {
       child: SafeArea(
         minimum: const EdgeInsets.all(16),
         child: SuccessStage(
+          sfx: sfx,
           // Mengecil otomatis di HP landscape yang pendek.
           child: FittedBox(
             fit: BoxFit.scaleDown,

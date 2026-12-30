@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../core/responsive/app_layout_mode.dart';
+import '../../../core/services/background_music.dart';
 import '../models/hitung_hewan_level.dart';
 import '../repositories/explore_repository.dart';
 import '../widgets/hitung_hewan_layout.dart';
@@ -62,7 +63,7 @@ class _HitungHewanScreenState extends State<HitungHewanScreen>
   void initState() {
     super.initState();
     _currentLevel = widget.level;
-    _playBackgroundMusic();
+    unawaited(BackgroundMusic.play(_backgroundPlayer, volume: 0.30));
     _questionsLoadFuture = _loadRemoteQuestions();
   }
 
@@ -107,16 +108,6 @@ class _HitungHewanScreenState extends State<HitungHewanScreen>
       );
     } on Object {
       // Abaikan error sinkronisasi latar agar pengalaman anak tetap lancar.
-    }
-  }
-
-  Future<void> _playBackgroundMusic() async {
-    try {
-      await _backgroundPlayer.setReleaseMode(ReleaseMode.loop);
-      await _backgroundPlayer.setVolume(0.30);
-      await _backgroundPlayer.play(AssetSource('backsound/sound_jelajah.mp3'));
-    } catch (error) {
-      debugPrint('[HitungHewan] background music error: $error');
     }
   }
 

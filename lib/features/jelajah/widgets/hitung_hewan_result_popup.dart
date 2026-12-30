@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../../core/constants/asset_paths.dart';
+import '../../../core/services/sfx_service.dart';
 import '../../../core/widgets/success_celebration.dart';
 import 'hitung_hewan_layout.dart';
 
@@ -41,6 +42,7 @@ class HitungHewanResultPopup extends StatelessWidget {
         color: Colors.black.withValues(alpha: 0.45),
         child: SuccessStage(
           celebrate: isCorrect,
+          sfx: isCorrect ? Sfx.success : Sfx.wrong,
           child: SizedBox(
             key: const Key('hitung_hewan_result_popup'),
             width: 330 * scale,
