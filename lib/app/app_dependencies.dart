@@ -1,4 +1,6 @@
 import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:http/http.dart' as http;
 
 import '../data/mock/mock_auth_repository.dart';
@@ -342,4 +344,10 @@ class _MockSketchChallengeCompleteRepository
     unlockedLevelId: null,
     feedbackMessage: 'Wah, hebat sekali! Kamu berhasil!',
   );
+
+  @override
+  Future<void> uploadArtwork({
+    required String submissionId,
+    required Uint8List pngBytes,
+  }) async {}
 }

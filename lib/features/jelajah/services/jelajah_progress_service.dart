@@ -54,7 +54,7 @@ class JelajahProgressService {
       try {
         final remoteStages = await exploreRepo.fetchStageProgress();
         for (final stage in remoteStages) {
-          final key = _matchStageKeyFromTitle(stage.prompt);
+          final key = matchStageKeyFromTitle(stage.prompt);
           if (key != null && stage.completedCount > (counts[key] ?? 0)) {
             counts[key] = stage.completedCount;
           }
@@ -72,11 +72,10 @@ class JelajahProgressService {
         final remoteCounts = <String, int>{};
         for (final item in artworks) {
           if (item.levelLabel != 'Jelajah Cilik' ||
-              item.status != ArtworkStatus.completed ||
-              item.earnedStars <= 0) {
+              item.status != ArtworkStatus.completed) {
             continue;
           }
-          final key = _matchStageKeyFromTitle(item.title);
+          final key = matchStageKeyFromTitle(item.title);
           if (key != null) {
             remoteCounts[key] = (remoteCounts[key] ?? 0) + 1;
           }
@@ -181,7 +180,8 @@ class JelajahProgressService {
   static String stageKey(JelajahFeatureKind feature, String stageId) =>
       '${feature.id}:$stageId';
 
-  static String? _matchStageKeyFromTitle(String title) {
+  /// Menebak stage dari teks soal backend, contoh: "Susun puzzle bebek".
+  static String? matchStageKeyFromTitle(String title) {
     final lower = title.toLowerCase();
     // Dicek lebih dulu karena puzzle juga memakai nama hewan (mis. bebek).
     if (lower.contains('puzzle')) {

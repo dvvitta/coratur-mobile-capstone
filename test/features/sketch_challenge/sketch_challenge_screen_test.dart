@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -29,6 +31,14 @@ class _FakeCompleteRepository implements SketchChallengeCompleteRepository {
     lastStrokes = strokes;
     return result;
   }
+
+  final uploads = <(String, Uint8List)>[];
+
+  @override
+  Future<void> uploadArtwork({
+    required String submissionId,
+    required Uint8List pngBytes,
+  }) async => uploads.add((submissionId, pngBytes));
 }
 
 void main() {
@@ -294,6 +304,38 @@ void main() {
       expect(find.text('Ikan'), findsOneWidget);
     },
   );
+
+  testWidgets('gambar anak dikirim untuk cover History', (tester) async {
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+    tester.view.physicalSize = const Size(412, 917);
+    tester.view.devicePixelRatio = 1;
+
+    final repository = _FakeCompleteRepository(
+      const SketchCompleteResult(
+        starsEarned: 3,
+        scoreAdded: 20,
+        totalStars: 40,
+        feedbackMessage: 'Bagus!',
+        submissionId: 'hasil-1',
+      ),
+    );
+    await tester.pumpWidget(harness(repository: repository));
+    await drawStroke(tester);
+    await tester.runAsync(() async {
+      await tester.tap(find.byKey(const Key('sketch_finish_button')));
+      for (var i = 0; i < 50 && repository.uploads.isEmpty; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      }
+    });
+    await tester.pumpAndSettle();
+
+    expect(repository.uploads.single.$1, 'hasil-1');
+    // Tanda tangan file PNG.
+    expect(repository.uploads.single.$2.take(4), [0x89, 0x50, 0x4E, 0x47]);
+  });
 
   testWidgets('hasil 0 bintang tidak menampilkan tombol lanjut', (
     tester,

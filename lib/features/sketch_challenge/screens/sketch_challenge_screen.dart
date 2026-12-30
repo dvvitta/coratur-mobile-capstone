@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -13,6 +15,7 @@ import '../widgets/instagram_color_bar.dart';
 import '../widgets/sketch_drawing_board.dart';
 import '../widgets/sketch_header.dart';
 import '../widgets/sketch_step_progress.dart';
+import '../services/sketch_canvas_exporter.dart';
 import 'sketch_challenge_result_screen.dart';
 
 class SketchChallengeScreen extends StatefulWidget {
@@ -242,6 +245,7 @@ class _SketchChallengeScreenState extends State<SketchChallengeScreen> {
       if (mounted) setState(() => _submitting = false);
     }
 
+    unawaited(_uploadArtwork(result.submissionId, lines));
     if (!mounted) return;
 
     Navigator.of(context).push(
@@ -273,6 +277,22 @@ class _SketchChallengeScreenState extends State<SketchChallengeScreen> {
         ),
       ),
     );
+  }
+
+  /// Berjalan di latar; kalau gagal, History memakai gambar panduan level.
+  Future<void> _uploadArtwork(
+    String? submissionId,
+    List<DrawnLine> lines,
+  ) async {
+    final repository = widget.completeRepository;
+    if (repository == null || submissionId == null) return;
+    try {
+      final png = await SketchCanvasExporter.exportCoverPng(lines);
+      if (png == null) return;
+      await repository.uploadArtwork(submissionId: submissionId, pngBytes: png);
+    } on Object catch (error) {
+      debugPrint('[SketchChallenge] artwork upload failed: $error');
+    }
   }
 
   Widget _buildBoard() {

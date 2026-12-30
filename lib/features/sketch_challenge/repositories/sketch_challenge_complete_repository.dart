@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import '../models/sketch_challenge_models.dart';
 
 abstract interface class SketchChallengeCompleteRepository {
@@ -10,6 +12,12 @@ abstract interface class SketchChallengeCompleteRepository {
     required List<SketchTrace> strokes,
     String? artworkImageUrl,
   });
+
+  /// Kirim gambar hasil anak (PNG) untuk cover di History.
+  Future<void> uploadArtwork({
+    required String submissionId,
+    required Uint8List pngBytes,
+  });
 }
 
 class SketchCompleteResult {
@@ -19,6 +27,7 @@ class SketchCompleteResult {
     required this.totalStars,
     this.unlockedLevelId,
     required this.feedbackMessage,
+    this.submissionId,
   });
 
   final int starsEarned; // 0–3
@@ -26,4 +35,7 @@ class SketchCompleteResult {
   final int totalStars;
   final String? unlockedLevelId;
   final String feedbackMessage;
+
+  /// Null bila server tidak menyimpan percobaan ini.
+  final String? submissionId;
 }

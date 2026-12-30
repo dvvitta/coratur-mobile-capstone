@@ -20,6 +20,8 @@ class HistoryArtwork {
   final String imageAssetPath;
   final String? imageUrl;
   final ArtworkStatus status;
+
+  /// 0 untuk karya tanpa penilaian bintang; baris bintangnya disembunyikan.
   final int earnedStars;
   final int totalStars;
 }

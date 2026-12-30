@@ -46,6 +46,32 @@ class SketchCanvasExporter {
     }
   }
 
+  /// Merender hanya bagian yang digambar, untuk cover kecil di History.
+  static Future<Uint8List?> exportCoverPng(List<DrawnLine> lines) {
+    Rect? bounds;
+    for (final line in lines) {
+      for (final point in line.points) {
+        final dot = Rect.fromCircle(center: point, radius: line.strokeWidth);
+        bounds = bounds?.expandToInclude(dot) ?? dot;
+      }
+    }
+    if (bounds == null) return Future.value();
+    final area = bounds.inflate(12);
+    return exportToPngBytes(
+      lines: [
+        for (final line in lines)
+          DrawnLine(
+            points: [for (final point in line.points) point - area.topLeft],
+            color: line.color,
+            strokeWidth: line.strokeWidth,
+            brush: line.brush,
+          ),
+      ],
+      canvasSize: area.size,
+      pixelRatio: (640 / area.longestSide).clamp(0.5, 2.0),
+    );
+  }
+
   /// Menyimpan hasil render PNG transparan ke file sementara.
   static Future<File?> exportToPngFile({
     required List<DrawnLine> lines,

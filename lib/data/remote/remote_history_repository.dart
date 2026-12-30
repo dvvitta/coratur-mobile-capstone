@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import '../../core/errors/app_failure.dart';
 import '../../features/history/models/history_artwork_model.dart';
 import '../../features/history/repositories/history_repository.dart';
+import '../../features/history/services/history_cover.dart';
 import 'api_error.dart';
 
 class RemoteHistoryRepository implements HistoryRepository {
@@ -73,20 +74,14 @@ class RemoteHistoryRepository implements HistoryRepository {
                 _ => 'Jelajah Cilik',
               },
               dateLabel: _date(item['created_at'] as String?),
-              imageAssetPath: '',
+              imageAssetPath: historyCoverAsset(type: itemType, title: title),
               imageUrl:
                   _stringValue(item['artwork_image_url']) ??
                   _stringValue(item['image_url']),
               status: isIncompleteExplore
                   ? ArtworkStatus.inProgress
                   : ArtworkStatus.completed,
-              earnedStars: isIncompleteExplore
-                  ? 0
-                  : score > 15
-                  ? 3
-                  : score > 10
-                  ? 2
-                  : 1,
+              earnedStars: _stars(itemType, item['stars_earned'], score),
               totalStars: 3,
             );
           }),
@@ -103,6 +98,16 @@ class RemoteHistoryRepository implements HistoryRepository {
         isRetryable: true,
       );
     }
+  }
+
+  /// Hanya tantangan menggambar yang dinilai dengan bintang.
+  static int _stars(String? type, Object? stars, int score) {
+    if (type != 'sketch' && type != 'sketch_challenge') return 0;
+    if (stars is num) return stars.toInt().clamp(0, 3);
+    // Server lama hanya mengirim skor.
+    if (score > 15) return 3;
+    if (score > 10) return 2;
+    return score > 0 ? 1 : 0;
   }
 
   static int _asInt(Object? value) =>

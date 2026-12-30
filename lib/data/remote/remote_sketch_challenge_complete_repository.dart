@@ -1,8 +1,10 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
+import 'package:http_parser/http_parser.dart';
 
 import '../../core/errors/app_failure.dart';
 import '../../features/sketch_challenge/models/sketch_challenge_models.dart';
@@ -91,12 +93,47 @@ class RemoteSketchChallengeCompleteRepository
         unlockedLevelId: json['unlocked_level_id'] as String?,
         feedbackMessage:
             json['feedback_message'] as String? ?? 'Gambar belum bisa dinilai.',
+        submissionId: json['submission_id'] as String?,
       );
     } catch (_) {
       throw const AppFailure(
         message: 'Respons server tidak bisa dibaca. Coba lagi.',
         isRetryable: true,
       );
+    }
+  }
+
+  @override
+  Future<void> uploadArtwork({
+    required String submissionId,
+    required Uint8List pngBytes,
+  }) async {
+    final token = tokenProvider();
+    if (token == null || token.isEmpty) return;
+    final base = baseUrl.endsWith('/')
+        ? baseUrl.substring(0, baseUrl.length - 1)
+        : baseUrl;
+    final request =
+        http.MultipartRequest(
+            'POST',
+            Uri.parse(
+              '$base/sketch-challenge/submissions/$submissionId/artwork',
+            ),
+          )
+          ..headers[HttpHeaders.authorizationHeader] = 'Bearer $token'
+          ..files.add(
+            http.MultipartFile.fromBytes(
+              'image',
+              pngBytes,
+              filename: 'gambar.png',
+              contentType: MediaType('image', 'png'),
+            ),
+          );
+    final response = await http.Response.fromStream(
+      await _client.send(request).timeout(const Duration(seconds: 30)),
+    );
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw appFailureFromResponse(response);
     }
   }
 }

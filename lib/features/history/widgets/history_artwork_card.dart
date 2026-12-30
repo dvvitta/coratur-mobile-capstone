@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../../core/constants/app_routes.dart';
 import '../models/history_artwork_model.dart';
@@ -66,12 +67,14 @@ class HistoryArtworkCard extends StatelessWidget {
                   _LevelBadge(label: artwork.levelLabel, compact: compact),
                   SizedBox(height: compact ? 3 : 5),
                   _DateRow(label: artwork.dateLabel, compact: compact),
-                  SizedBox(height: compact ? 4 : 6),
-                  _StarRow(
-                    earned: artwork.earnedStars,
-                    total: artwork.totalStars,
-                    compact: compact,
-                  ),
+                  if (artwork.earnedStars > 0) ...[
+                    SizedBox(height: compact ? 4 : 6),
+                    _StarRow(
+                      earned: artwork.earnedStars,
+                      total: artwork.totalStars,
+                      compact: compact,
+                    ),
+                  ],
                   if (artwork.status == ArtworkStatus.inProgress) ...[
                     SizedBox(height: compact ? 6 : 8),
                     _ContinueButton(artworkId: artwork.id),
@@ -96,25 +99,47 @@ class _ArtworkImage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final url = artwork.imageUrl;
-    if (url != null && url.isNotEmpty) {
-      return Image.network(
+    if (url == null || url.isEmpty) return _assetCover();
+    // Gambar buatan anak berupa PNG transparan: tampilkan utuh di atas kertas
+    // putih. Foto unggahan boleh memenuhi kartu.
+    final isDrawing = Uri.parse(url).path.toLowerCase().endsWith('.png');
+    return ColoredBox(
+      color: isDrawing ? Colors.white : _placeholderColor,
+      child: Image.network(
         url,
-        fit: BoxFit.cover,
-        errorBuilder: (_, _, _) => _fallback,
-      );
-    }
-    if (artwork.imageAssetPath.isNotEmpty) {
-      return Image.asset(
-        artwork.imageAssetPath,
-        fit: BoxFit.cover,
-        errorBuilder: (_, _, _) => _fallback,
-      );
-    }
-    return _fallback;
+        fit: isDrawing ? BoxFit.contain : BoxFit.cover,
+        cacheWidth: 640,
+        errorBuilder: (_, _, _) => _assetCover(),
+      ),
+    );
   }
 
+  Widget _assetCover() {
+    final path = artwork.imageAssetPath;
+    if (path.isEmpty) return _fallback;
+    if (path.endsWith('.svg')) {
+      return ColoredBox(
+        color: Colors.white,
+        child: Padding(
+          padding: const EdgeInsets.all(6),
+          child: SvgPicture.asset(path, fit: BoxFit.contain),
+        ),
+      );
+    }
+    return ColoredBox(
+      color: _placeholderColor,
+      child: Image.asset(
+        path,
+        fit: BoxFit.cover,
+        errorBuilder: (_, _, _) => _fallback,
+      ),
+    );
+  }
+
+  static const _placeholderColor = Color(0xFFEDE9FF);
+
   static const _fallback = ColoredBox(
-    color: Color(0xFFEDE9FF),
+    color: _placeholderColor,
     child: Center(
       child: Icon(
         Icons.image_not_supported_rounded,
