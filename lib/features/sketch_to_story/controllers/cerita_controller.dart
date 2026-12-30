@@ -54,6 +54,11 @@ class CeritaController extends ChangeNotifier {
     onPlaySfx?.call(sfx);
   }
 
+  /// Benda di panggung diketuk.
+  void tappedProp() {
+    if (!_isSfxMuted) onPlaySfx?.call(StorySfxType.boing);
+  }
+
   /// Mengganti adegan aktif (dari progres TTS atau ketukan user pada paragraf).
   void selectScene(int index, {bool playSfx = true}) {
     if (cerita.scenes.isEmpty) return;

@@ -7,7 +7,9 @@ import 'package:flutter/material.dart';
 
 import '../models/cerita_model.dart';
 import '../services/drawing_cutout.dart';
+import '../services/story_props.dart';
 import 'story_character.dart';
+import 'story_prop_layer.dart';
 
 /// Panggung cerita animasi interaktif untuk halaman [CeritaScreen].
 ///
@@ -24,6 +26,8 @@ class AnimatedStoryStage extends StatefulWidget {
     this.sceneIndex = 0,
     this.totalScenes = 1,
     this.onCharacterTap,
+    this.props = const [],
+    this.onPropTap,
   });
 
   final File imageFile;
@@ -33,6 +37,10 @@ class AnimatedStoryStage extends StatefulWidget {
   final int sceneIndex;
   final int totalScenes;
   final VoidCallback? onCharacterTap;
+
+  /// Benda yang disebut di adegan ini.
+  final List<StoryProp> props;
+  final VoidCallback? onPropTap;
 
   @override
   State<AnimatedStoryStage> createState() => _AnimatedStoryStageState();
@@ -180,14 +188,23 @@ class _AnimatedStoryStageState extends State<AnimatedStoryStage>
                     ),
                   ),
 
-                  // Layer 2: Karakter dari gambar anak beserta efek geraknya
+                  // Layer 2: Benda dari teks adegan
+                  StoryPropLayer(
+                    key: ValueKey('props_${widget.sceneIndex}'),
+                    props: widget.props,
+                    sceneTheme: widget.sceneTheme,
+                    idle: _ambientCtrl,
+                    onTap: widget.onPropTap,
+                  ),
+
+                  // Layer 3: Karakter dari gambar anak beserta efek geraknya
                   if (_character != null || _characterFailed)
                     LayoutBuilder(
                       builder: (context, constraints) =>
                           _buildCharacter(constraints.biggest, pose),
                     ),
 
-                  // Layer 3: Badge adegan & petunjuk interaksi
+                  // Layer 4: Badge adegan & petunjuk interaksi
                   Positioned(
                     top: 10,
                     left: 10,
@@ -199,7 +216,7 @@ class _AnimatedStoryStageState extends State<AnimatedStoryStage>
                   // Petunjuk hilang setelah dicoba supaya panggungnya lega.
                   if (!_tapped)
                     const Positioned(
-                      bottom: 10,
+                      top: 10,
                       right: 10,
                       child: IgnorePointer(
                         child: _StageBadge(label: 'Ketuk gambar ✨'),
@@ -230,16 +247,19 @@ class _AnimatedStoryStageState extends State<AnimatedStoryStage>
     return Stack(
       children: [
         Positioned.fill(
-          child: CustomPaint(
-            painter: StoryTrailPainter(
-              motion: widget.motionType,
-              progress: _motionCtrl.value,
-              tapProgress: _tapCtrl.value,
-              character: area,
+          // Lukisannya selebar panggung; ketukan harus sampai ke benda.
+          child: IgnorePointer(
+            child: CustomPaint(
+              painter: StoryTrailPainter(
+                motion: widget.motionType,
+                progress: _motionCtrl.value,
+                tapProgress: _tapCtrl.value,
+                character: area,
+              ),
+              foregroundPainter: image == null
+                  ? null
+                  : StoryCharacterPainter(image: image, pose: pose),
             ),
-            foregroundPainter: image == null
-                ? null
-                : StoryCharacterPainter(image: image, pose: pose),
           ),
         ),
         Positioned.fromRect(

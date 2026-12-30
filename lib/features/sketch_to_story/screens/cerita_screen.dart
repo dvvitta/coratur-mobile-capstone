@@ -5,6 +5,7 @@ import '../../../core/responsive/app_layout_mode.dart';
 import '../../../core/services/tts_service.dart';
 import '../controllers/cerita_controller.dart';
 import '../models/cerita_model.dart';
+import '../services/story_props.dart';
 import '../services/story_sfx_service.dart';
 import '../widgets/animated_story_stage.dart';
 
@@ -209,6 +210,11 @@ class _CeritaBody extends StatelessWidget {
                       sceneIndex: controller.activeSceneIndex,
                       totalScenes: cerita.scenes.length,
                       onCharacterTap: controller.tappedCharacter,
+                      props: storyPropsIn(
+                        controller.activeScene.teks,
+                        mainCharacter: cerita.detectedObject,
+                      ),
+                      onPropTap: controller.tappedProp,
                     ),
                     const SizedBox(height: 16),
                     _PesanMoralCard(pesanMoral: cerita.pesanMoral),
@@ -257,6 +263,11 @@ class _CeritaBody extends StatelessWidget {
                 sceneIndex: controller.activeSceneIndex,
                 totalScenes: cerita.scenes.length,
                 onCharacterTap: controller.tappedCharacter,
+                props: storyPropsIn(
+                  controller.activeScene.teks,
+                  mainCharacter: cerita.detectedObject,
+                ),
+                onPropTap: controller.tappedProp,
               ),
               const SizedBox(height: 24),
               _JudulSection(judul: cerita.judul),

@@ -118,6 +118,7 @@ class CeritaModel {
     required this.pesanMoral,
     required this.imageFile,
     this.cutoutImageUrl,
+    this.detectedObject = '',
   }) : assert(
          scenes != null || paragraf != null,
          'Either scenes or paragraf must be provided.',
@@ -144,6 +145,9 @@ class CeritaModel {
 
   /// URL gambar karakter transparan hasil cutout dari backend (opsional).
   final String? cutoutImageUrl;
+
+  /// Tokoh utama yang dikenali dari gambar anak, misalnya "kelinci".
+  final String detectedObject;
 
   factory CeritaModel.fromJson(
     Map<String, dynamic> json, {
@@ -177,6 +181,7 @@ class CeritaModel {
       imageFile: imageFile ?? File(''),
       cutoutImageUrl:
           (json['cutout_image_url'] ?? json['cutoutImageUrl'])?.toString(),
+      detectedObject: (json['detected_object'] ?? '').toString(),
     );
   }
 
