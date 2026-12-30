@@ -5,12 +5,11 @@ import '../widgets/mission_card.dart';
 import '../widgets/missions_header.dart';
 import '../widgets/missions_progress_card.dart';
 import '../widgets/missions_status_view.dart';
-import '../widgets/missions_surprise_banner.dart';
 
 /// Layout Misi untuk HP yang diputar ke landscape.
 ///
 /// Daftar misi tetap satu kolom agar kartu tidak terjepit, sementara ringkasan
-/// progres dan banner kejutan dipindah ke sidebar kanan yang lebih ramping.
+/// progres dipindah ke sidebar kanan yang lebih ramping.
 class MissionsPhoneLandscapeLayout extends StatelessWidget {
   const MissionsPhoneLandscapeLayout({
     super.key,
@@ -45,7 +44,7 @@ class MissionsPhoneLandscapeLayout extends StatelessWidget {
         children: [
           MissionsHeader(
             onBack: actions.onBack,
-            subtitle: 'Selesaikan misi hari ini dan kumpulkan bintang!',
+            subtitle: 'Selesaikan misi hari ini dan kumpulkan EXP!',
             compact: true,
           ),
           const SizedBox(height: 10),
@@ -74,8 +73,6 @@ class MissionsPhoneLandscapeLayout extends StatelessWidget {
                         earnedPoints: data.earnedPoints,
                         compact: true,
                       ),
-                      const SizedBox(height: 10),
-                      const MissionsSurpriseBanner(compact: true),
                     ],
                   ),
                 ),

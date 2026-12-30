@@ -335,6 +335,12 @@ class AppDependencies {
 class _MockHistoryRepository implements HistoryRepository {
   @override
   Future<List<HistoryArtwork>> fetchHistory() async => const [];
+
+  @override
+  Future<void> deleteItem(HistoryArtwork artwork) async {}
+
+  @override
+  Future<void> deleteAll() async {}
 }
 
 class _MockSketchChallengeLevelRepository
@@ -344,7 +350,7 @@ class _MockSketchChallengeLevelRepository
     LevelItem(
       levelNumber: 1,
       title: 'Bebek',
-      subtitle: '+20 Bintang',
+      subtitle: 'Sampai 20 EXP',
       status: LevelStatus.active,
       promptId: 'bebek',
       xRatio: 0.58,
@@ -353,7 +359,7 @@ class _MockSketchChallengeLevelRepository
     LevelItem(
       levelNumber: 2,
       title: 'Kucing',
-      subtitle: '+20 Bintang',
+      subtitle: 'Sampai 20 EXP',
       status: LevelStatus.locked,
       promptId: 'kucing',
       xRatio: 0.30,
@@ -362,7 +368,7 @@ class _MockSketchChallengeLevelRepository
     LevelItem(
       levelNumber: 3,
       title: 'Ikan',
-      subtitle: '+20 Bintang',
+      subtitle: 'Sampai 20 EXP',
       status: LevelStatus.locked,
       promptId: 'ikan',
       xRatio: 0.56,
@@ -371,7 +377,7 @@ class _MockSketchChallengeLevelRepository
     LevelItem(
       levelNumber: 4,
       title: 'Kupu-Kupu',
-      subtitle: '+20 Bintang',
+      subtitle: 'Sampai 20 EXP',
       status: LevelStatus.locked,
       promptId: 'kupu_kupu',
       xRatio: 0.28,
@@ -380,7 +386,7 @@ class _MockSketchChallengeLevelRepository
     LevelItem(
       levelNumber: 5,
       title: 'Kura-Kura',
-      subtitle: '+20 Bintang',
+      subtitle: 'Sampai 20 EXP',
       status: LevelStatus.locked,
       promptId: 'kura_kura',
       xRatio: 0.58,

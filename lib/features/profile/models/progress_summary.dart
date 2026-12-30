@@ -4,6 +4,7 @@ class ProgressSummary {
     required this.completedActivitiesToday,
     required this.completedMissions,
     required this.totalPoints,
+    this.totalStars = 0,
     required this.sketchesCompleted,
     required this.storiesCreated,
     this.unlockedBadgeCount = 0,
@@ -11,7 +12,14 @@ class ProgressSummary {
 
   final int completedActivitiesToday;
   final int completedMissions;
+  /// EXP dari semua permainan dan misi.
   final int totalPoints;
+
+  /// Jumlah nilai gambar terbaik (1–3) dari setiap level Sketch Challenge.
+  final int totalStars;
+
+  /// EXP yang dibutuhkan untuk naik satu level.
+  static const expPerLevel = 100;
   final int sketchesCompleted;
   final int storiesCreated;
 
@@ -20,12 +28,12 @@ class ProgressSummary {
 
   int get totalDrawings => sketchesCompleted + storiesCreated;
 
-  /// Level dihitung setiap 25 poin (minimal Level 1).
-  int get level => (totalPoints ~/ 25) + 1;
+  int get level => (totalPoints ~/ expPerLevel) + 1;
 
-  double get levelProgress => ((totalPoints % 25) / 25).clamp(0.0, 1.0);
+  double get levelProgress => (totalPoints % expPerLevel) / expPerLevel;
 
-  int get remainingPointsForNextLevel => 25 - (totalPoints % 25);
+  int get remainingPointsForNextLevel =>
+      expPerLevel - (totalPoints % expPerLevel);
 
   String get levelTitle => 'Pelukis Cilik • Level $level';
 }

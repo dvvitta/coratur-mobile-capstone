@@ -20,7 +20,14 @@ class _HelpScreenState extends State<HelpScreen> {
       color: Color(0xFF6C42F5),
       question: 'Bagaimana cara bermain Sketch Challenge?',
       answer:
-          'Pilih level di menu Sketch Challenge, ikuti garis petunjuk untuk menggambar, lalu tekan selesai untuk mendapatkan bintang dan XP.',
+          'Pilih level di menu Sketch Challenge, ikuti garis petunjuk untuk menggambar, lalu tekan selesai untuk mendapatkan 1 sampai 3 bintang dan EXP.',
+    ),
+    _HelpFaqItem(
+      icon: Icons.bolt_rounded,
+      color: Color(0xFF7C4DFF),
+      question: 'Bagaimana cara mendapat bintang, EXP, dan naik level?',
+      answer:
+          'Bintang adalah nilai gambarmu di Sketch Challenge: 1 bintang dapat 10 EXP, 2 bintang 15 EXP, dan 3 bintang 20 EXP. Tiap level dihitung sekali; mengulang hanya menambah EXP kalau bintangmu naik. Jawaban benar di Jelajah Cilik dapat 5 EXP, dan misi selesai menambah EXP sesuai hadiahnya. Setiap 100 EXP kamu naik satu level!',
     ),
     _HelpFaqItem(
       icon: Icons.auto_stories_rounded,

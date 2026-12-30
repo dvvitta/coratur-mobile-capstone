@@ -21,12 +21,10 @@ import 'sketch_challenge_result_screen.dart';
 class SketchChallengeScreen extends StatefulWidget {
   const SketchChallengeScreen({
     super.key,
-    this.initialScore = 20,
     this.initialPromptId,
     this.completeRepository,
   });
 
-  final int initialScore;
   final String? initialPromptId;
   final SketchChallengeCompleteRepository? completeRepository;
 
@@ -457,7 +455,6 @@ class _SketchChallengeScreenState extends State<SketchChallengeScreen> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       SketchHeader(
-                        score: widget.initialScore,
                         onBack: () => Navigator.of(context).pop(),
                         singleLine: true,
                       ),
@@ -536,7 +533,6 @@ class _SketchChallengeScreenState extends State<SketchChallengeScreen> {
                   children: [
                     const SizedBox(height: 8),
                     SketchHeader(
-                      score: widget.initialScore,
                       onBack: () => Navigator.of(context).pop(),
                     ),
                     const SizedBox(height: 12),

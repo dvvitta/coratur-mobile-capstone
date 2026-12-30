@@ -63,6 +63,7 @@ class RemoteProgressRepository implements ProgressRepository {
         completedActivitiesToday: _asInt(decoded['completed_activities_today']),
         completedMissions: _asInt(decoded['completed_missions']),
         totalPoints: _asInt(decoded['total_points']),
+        totalStars: _asInt(decoded['total_stars']),
         sketchesCompleted: _asInt(decoded['sketches_completed']),
         storiesCreated: _asInt(decoded['stories_created']),
         unlockedBadgeCount: _asInt(decoded['badges_unlocked']),

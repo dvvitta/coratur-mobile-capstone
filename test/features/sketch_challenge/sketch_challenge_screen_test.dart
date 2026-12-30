@@ -190,7 +190,7 @@ void main() {
   });
 
   testWidgets(
-    'menampilkan header, skor bintang, instruksi, canvas, dan palet',
+    'menampilkan header, hadiah EXP, instruksi, canvas, dan palet',
     (tester) async {
       addTearDown(() {
         tester.view.resetPhysicalSize();
@@ -202,7 +202,7 @@ void main() {
       await tester.pumpWidget(harness());
 
       expect(find.text('Sketch\nChallenge'), findsOneWidget);
-      expect(find.text('Skor'), findsOneWidget);
+      expect(find.text('20 EXP'), findsOneWidget);
       expect(find.text('1/5'), findsOneWidget); // prompt pertama: Bebek
       expect(find.text('Bebek'), findsOneWidget);
       expect(find.text('Selesai'), findsOneWidget);

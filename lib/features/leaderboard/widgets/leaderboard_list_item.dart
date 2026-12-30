@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/constants/asset_paths.dart';
+import '../../../core/widgets/exp_icon.dart';
 import '../models/leaderboard_entry.dart';
 import 'leaderboard_circle_avatar.dart';
 
@@ -88,7 +88,7 @@ class LeaderboardListItem extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 4),
-          Image.asset(AssetPaths.star, width: 16, height: 16),
+          const ExpIcon(size: 16),
         ],
       ),
     );

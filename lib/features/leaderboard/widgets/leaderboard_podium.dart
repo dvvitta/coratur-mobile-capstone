@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../../core/widgets/exp_icon.dart';
 import '../../../core/constants/asset_paths.dart';
 import '../models/leaderboard_entry.dart';
 import 'leaderboard_circle_avatar.dart';
@@ -260,7 +261,7 @@ class _EntryLabel extends StatelessWidget {
               ),
             ),
             SizedBox(width: scale * 0.008),
-            Image.asset(AssetPaths.star, width: starSize, height: starSize),
+            ExpIcon(size: starSize),
           ],
         ),
       ],

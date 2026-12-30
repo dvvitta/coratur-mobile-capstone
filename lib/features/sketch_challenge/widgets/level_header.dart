@@ -88,7 +88,7 @@ class LevelHeader extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   const Text(
-                    'Skor',
+                    'Bintang',
                     style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w800,

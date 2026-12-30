@@ -33,7 +33,7 @@ class RemoteNotificationRepository implements NotificationRepository {
             id: 'mission_${mission.id}',
             title: 'Misi Harian: ${mission.title}',
             message:
-                'Selesaikan misi ${mission.category} untuk dapat +${mission.reward} bintang.',
+                'Selesaikan misi ${mission.category} untuk dapat +${mission.reward} EXP.',
             timeLabel: timeLabel,
             date: today,
             category: NotificationCategory.mission,

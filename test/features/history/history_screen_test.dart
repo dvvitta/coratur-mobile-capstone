@@ -36,16 +36,6 @@ void main() {
 
     expect(find.text('Kucing'), findsOneWidget);
     expect(find.text('Bunga'), findsOneWidget);
-
-    // 4. Filter tab
-    await tester.tap(find.byKey(const Key('history_tab_selesai')));
-    await tester.pumpAndSettle();
-    expect(find.text('Matahari'), findsOneWidget);
-
-    // Filter tab proses (kosong) menampilkan empty state
-    await tester.tap(find.byKey(const Key('history_tab_proses')));
-    await tester.pumpAndSettle();
-    expect(find.text('Belum ada karya, nih!'), findsOneWidget);
   });
 
   testWidgets('tablet memakai layout landscape dengan grid tiga kolom', (
@@ -62,7 +52,7 @@ void main() {
     await tester.pumpAndSettle();
 
     final greeting = tester.getRect(find.text('Hebat, Arka!'));
-    final filters = tester.getRect(find.byKey(const Key('history_tab_semua')));
+    final filters = tester.getRect(find.byKey(const Key('history_manage')));
     expect(filters.top, greaterThan(greeting.bottom));
 
     final cards = [

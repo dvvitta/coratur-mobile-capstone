@@ -4,14 +4,48 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sketchoo/features/history/screens/history_screen.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:sketchoo/data/remote/remote_history_repository.dart';
 import 'package:sketchoo/data/remote/remote_sketch_challenge_complete_repository.dart';
 import 'package:sketchoo/features/history/models/history_artwork_model.dart';
+import 'package:sketchoo/features/history/repositories/history_repository.dart';
 import 'package:sketchoo/features/history/widgets/history_artwork_card.dart';
 import 'package:sketchoo/features/sketch_challenge/models/sketch_challenge_models.dart';
 import 'package:sketchoo/features/sketch_challenge/services/sketch_canvas_exporter.dart';
+
+class _RepeatedHistory implements HistoryRepository {
+  final deleted = <String>[];
+  bool offline = false;
+
+  @override
+  Future<void> deleteItem(HistoryArtwork artwork) async {
+    if (offline) throw Exception('offline');
+    deleted.add(artwork.id);
+  }
+
+  @override
+  Future<void> deleteAll() async => deleted.add('semua');
+
+  @override
+  Future<List<HistoryArtwork>> fetchHistory() async => [
+    for (final (index, title, stars) in [
+      (0, 'Bebek', 2),
+      (1, 'Bebek', 3),
+      (2, 'Bebek', 3),
+      (3, 'Kucing', 1),
+    ])
+      HistoryArtwork(
+        id: '$index',
+        title: title,
+        levelLabel: 'Sketch Challenge',
+        dateLabel: '-',
+        imageAssetPath: 'assets/images/bintang.png',
+        earnedStars: stars,
+      ),
+  ];
+}
 
 void main() {
   Future<List<HistoryArtwork>> fetch(List<Map<String, Object?>> items) =>
@@ -77,8 +111,7 @@ void main() {
                 levelLabel: 'Jelajah Cilik',
                 dateLabel: '1/1/2026',
                 imageAssetPath: 'assets/puzzle/bebek.png',
-                status: ArtworkStatus.completed,
-                earnedStars: stars,
+                        earnedStars: stars,
               ),
             ),
           ),
@@ -125,5 +158,72 @@ void main() {
     );
     expect(sent.headers['authorization'], 'Bearer t');
     expect(sent.body, contains('image/png'));
+  });
+
+  testWidgets('mengulang gambar tidak menambah jumlah bintang', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(home: HistoryScreen(repository: _RepeatedHistory())),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('4 bintang'), findsOneWidget);
+  });
+
+  testWidgets('hapus satu karya, gagal saat offline, lalu hapus semua', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(412, 1100);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final repository = _RepeatedHistory()..offline = true;
+    await tester.pumpWidget(
+      MaterialApp(home: HistoryScreen(repository: repository)),
+    );
+    await tester.pumpAndSettle();
+    Future<void> tap(String key) async {
+      await tester.tap(find.byKey(Key(key)));
+      await tester.pumpAndSettle();
+    }
+
+    // Tombol hapus tersembunyi sampai "Bersihkan" ditekan.
+    expect(find.byKey(const Key('history_delete_3')), findsNothing);
+    await tap('history_manage');
+    await tap('history_delete_3');
+    await tap('history_delete_confirm');
+    expect(find.byKey(const Key('history_card_3')), findsOneWidget);
+
+    repository.offline = false;
+    await tap('history_delete_3');
+    await tap('history_delete_confirm');
+    expect(repository.deleted, ['3']);
+    expect(find.byKey(const Key('history_card_3')), findsNothing);
+    expect(find.byKey(const Key('history_card_0')), findsOneWidget);
+
+    await tap('history_delete_all');
+    await tap('history_delete_confirm');
+    expect(repository.deleted, ['3', 'semua']);
+    expect(find.text('Belum ada karya, nih!'), findsOneWidget);
+    expect(find.byKey(const Key('history_manage')), findsNothing);
+  });
+
+  test('menghapus lewat server; jawaban salah tidak dianggap karya', () async {
+    final requests = <String>[];
+    final repository = RemoteHistoryRepository(
+      baseUrl: 'http://x/',
+      tokenProvider: () => 't',
+      client: MockClient((request) async {
+        requests.add('${request.method} ${request.url.path}');
+        return http.Response(
+          '{"items":['
+          '{"id":"1","type":"explore","title":"Benar","score":5},'
+          '{"id":"2","type":"explore","title":"Salah","score":0}]}',
+          200,
+        );
+      }),
+    );
+    final items = await repository.fetchHistory();
+    expect(items.map((item) => item.title), ['Benar']);
+    await repository.deleteItem(items.single);
+    await repository.deleteAll();
+    expect(requests.skip(1), ['DELETE /history/explore/1', 'DELETE /history']);
   });
 }

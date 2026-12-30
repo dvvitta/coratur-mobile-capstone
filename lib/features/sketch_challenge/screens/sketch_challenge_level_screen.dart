@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -9,19 +11,26 @@ import '../../../core/errors/app_failure.dart';
 import '../../../core/responsive/app_layout_mode.dart';
 import '../layouts/level_landscape_layout.dart';
 import '../layouts/level_phone_landscape_layout.dart';
+import '../../profile/models/progress_summary.dart';
+import '../../profile/repositories/progress_repository.dart';
 import '../models/level_item_model.dart';
 import '../repositories/sketch_challenge_repository.dart';
 import '../widgets/level_action_card.dart';
-import '../widgets/level_gift_node.dart';
+import '../widgets/level_exp_node.dart';
 import '../widgets/level_header.dart';
 import '../widgets/level_node_widget.dart';
 import '../widgets/level_path_dots_painter.dart';
 import '../widgets/level_world_banner.dart';
 
 class SketchChallengeLevelScreen extends StatefulWidget {
-  const SketchChallengeLevelScreen({super.key, this.repository});
+  const SketchChallengeLevelScreen({
+    super.key,
+    this.repository,
+    this.progressRepository,
+  });
 
   final SketchChallengeLevelRepository? repository;
+  final ProgressRepository? progressRepository;
 
   @override
   State<SketchChallengeLevelScreen> createState() =>
@@ -31,13 +40,14 @@ class SketchChallengeLevelScreen extends StatefulWidget {
 class _SketchChallengeLevelScreenState
     extends State<SketchChallengeLevelScreen> {
   List<LevelItem>? _levels;
+  ProgressSummary? _summary;
   bool _loading = true;
   bool _requestInFlight = false;
   bool _navigating = false;
   String? _error;
 
-  static const _giftXRatio = 0.32;
-  static const _giftYRatio = 0.21;
+  static const _expXRatio = 0.32;
+  static const _expYRatio = 0.21;
 
   late LevelItem _selectedLevel;
   late final ScrollController _scrollController;
@@ -47,6 +57,7 @@ class _SketchChallengeLevelScreenState
     super.initState();
     _scrollController = ScrollController();
     _fetchLevels();
+    _loadSummary();
   }
 
   @override
@@ -109,7 +120,7 @@ class _SketchChallengeLevelScreenState
     LevelItem(
       levelNumber: 1,
       title: 'Bebek',
-      subtitle: '+20 Bintang',
+      subtitle: 'Sampai 20 EXP',
       status: LevelStatus.active,
       promptId: 'bebek',
       xRatio: 0.58,
@@ -118,7 +129,7 @@ class _SketchChallengeLevelScreenState
     LevelItem(
       levelNumber: 2,
       title: 'Kucing',
-      subtitle: '+20 Bintang',
+      subtitle: 'Sampai 20 EXP',
       status: LevelStatus.locked,
       promptId: 'kucing',
       xRatio: 0.30,
@@ -127,7 +138,7 @@ class _SketchChallengeLevelScreenState
     LevelItem(
       levelNumber: 3,
       title: 'Ikan',
-      subtitle: '+20 Bintang',
+      subtitle: 'Sampai 20 EXP',
       status: LevelStatus.locked,
       promptId: 'ikan',
       xRatio: 0.56,
@@ -136,7 +147,7 @@ class _SketchChallengeLevelScreenState
     LevelItem(
       levelNumber: 4,
       title: 'Kupu-Kupu',
-      subtitle: '+20 Bintang',
+      subtitle: 'Sampai 20 EXP',
       status: LevelStatus.locked,
       promptId: 'kupu_kupu',
       xRatio: 0.28,
@@ -145,7 +156,7 @@ class _SketchChallengeLevelScreenState
     LevelItem(
       levelNumber: 5,
       title: 'Kura-Kura',
-      subtitle: '+20 Bintang',
+      subtitle: 'Sampai 20 EXP',
       status: LevelStatus.locked,
       promptId: 'kura_kura',
       xRatio: 0.58,
@@ -176,17 +187,13 @@ class _SketchChallengeLevelScreenState
     }
   }
 
-  void _onGiftTap() {
-    SfxService.instance.play(Sfx.locked);
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text(
-          'Selesaikan semua level untuk membuka hadiah misteri! 🎁',
-        ),
-        backgroundColor: Color(0xFFEAB308),
-        duration: Duration(seconds: 2),
-      ),
-    );
+  Future<void> _loadSummary() async {
+    try {
+      final summary = await widget.progressRepository?.fetchSummary();
+      if (mounted && summary != null) setState(() => _summary = summary);
+    } on Object {
+      // Level EXP hanya pelengkap; peta tetap bisa dimainkan.
+    }
   }
 
   Future<void> _openCanvas() async {
@@ -198,6 +205,7 @@ class _SketchChallengeLevelScreenState
         arguments: _selectedLevel.promptId,
       );
       if (mounted && widget.repository != null) {
+        unawaited(_loadSummary());
         await _fetchLevels();
       }
     } finally {
@@ -283,7 +291,7 @@ class _SketchChallengeLevelScreenState
             onBack: () => Navigator.of(context).pop(),
             onStart: _openCanvas,
             onLevelTap: _onLevelTap,
-            onGiftTap: _onGiftTap,
+            summary: _summary,
           );
         }
 
@@ -296,7 +304,7 @@ class _SketchChallengeLevelScreenState
             onBack: () => Navigator.of(context).pop(),
             onStart: _openCanvas,
             onLevelTap: _onLevelTap,
-            onGiftTap: _onGiftTap,
+            summary: _summary,
           );
         }
 
@@ -305,7 +313,7 @@ class _SketchChallengeLevelScreenState
 
         final allNodeCenters = [
           ...levels.map((l) => Offset(l.xRatio * w, l.yRatio * contentH)),
-          Offset(_giftXRatio * w, _giftYRatio * contentH),
+          Offset(_expXRatio * w, _expYRatio * contentH),
         ];
 
         return Stack(
@@ -344,12 +352,12 @@ class _SketchChallengeLevelScreenState
                           onTap: () => _onLevelTap(level),
                         ),
                       ),
-                      LevelGiftNode(
-                        xRatio: _giftXRatio,
-                        yRatio: _giftYRatio,
+                      LevelExpNode(
+                        xRatio: _expXRatio,
+                        yRatio: _expYRatio,
                         screenWidth: w,
                         contentHeight: contentH,
-                        onTap: _onGiftTap,
+                        summary: _summary,
                       ),
                       const Positioned(
                         bottom: 0,

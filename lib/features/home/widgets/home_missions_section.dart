@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/widgets/exp_icon.dart';
 import '../../../core/constants/asset_paths.dart';
 import '../../../core/widgets/glass_surface.dart';
 import '../../missions/models/mission_item.dart';
@@ -278,7 +279,7 @@ class HomeMissionDoneCard extends StatelessWidget {
       iconSize: compact ? 22 : 34,
       compact: compact,
       subtitle: Text(
-        '${mission.category} • Selesai · +${mission.reward}',
+        '${mission.category} • Selesai · +${mission.reward} EXP',
         style: TextStyle(
           fontSize: compact ? 11 : 12,
           fontWeight: FontWeight.w600,
@@ -428,15 +429,10 @@ class _MissionSubtitle extends StatelessWidget {
         children: [
           WidgetSpan(
             alignment: PlaceholderAlignment.middle,
-            child: Image.asset(
-              AssetPaths.star,
-              width: compact ? 12 : 15,
-              height: compact ? 12 : 15,
-              fit: BoxFit.contain,
-            ),
+            child: ExpIcon(size: compact ? 12 : 15),
           ),
           TextSpan(
-            text: ' +${mission.reward}',
+            text: ' +${mission.reward} EXP',
             style: TextStyle(
               fontSize: compact ? 11.5 : 12.5,
               fontWeight: FontWeight.w800,

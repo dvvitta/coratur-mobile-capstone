@@ -47,7 +47,11 @@ class LevelActionCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  level.subtitle,
+                  switch (level.highStars) {
+                    0 => level.subtitle,
+                    3 => '3 bintang, sempurna!',
+                    final stars => '$stars bintang • ulangi untuk 3 bintang',
+                  },
                   style: const TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,

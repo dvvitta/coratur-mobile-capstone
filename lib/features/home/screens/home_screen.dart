@@ -151,7 +151,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   missions: _missions,
                   missionsLoading: _missionsLoading,
                   level: _summary?.level ?? 1,
-                  stars: _summary?.totalPoints ?? 0,
+                  stars: _summary?.totalStars ?? 0,
                   levelProgress: _summary?.levelProgress ?? 0.0,
                 );
                 final actions = HomeLayoutActions(

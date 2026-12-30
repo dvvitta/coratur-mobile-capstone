@@ -18,7 +18,8 @@ void main() {
         jsonEncode({
           'completed_activities_today': 2,
           'completed_missions': 3,
-          'total_points': 55,
+          'total_points': 255,
+          'total_stars': 9,
           'sketches_completed': 4,
           'stories_created': 1,
         }),
@@ -35,7 +36,9 @@ void main() {
     final summary = await repo.fetchSummary();
     expect(summary.completedActivitiesToday, 2);
     expect(summary.completedMissions, 3);
-    expect(summary.totalPoints, 55);
+    expect(summary.totalPoints, 255);
+    expect(summary.totalStars, 9);
+    expect(summary.remainingPointsForNextLevel, 45);
     expect(summary.sketchesCompleted, 4);
     expect(summary.storiesCreated, 1);
     expect(summary.totalDrawings, 5);

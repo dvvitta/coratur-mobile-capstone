@@ -49,7 +49,7 @@ void main() {
       expect(find.text('147'), findsOneWidget);
 
       // 5. Scroll ke Kartu Motivasi
-      final motivationFinder = find.text('Terus belajar dan kumpulkan bintang\nuntuk naik peringkat ya!');
+      final motivationFinder = find.text('Terus belajar dan kumpulkan EXP\nuntuk naik peringkat ya!');
       await tester.scrollUntilVisible(
         motivationFinder,
         200,

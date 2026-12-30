@@ -1,11 +1,16 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../../core/widgets/exp_icon.dart';
 import '../../../core/widgets/app_loader.dart';
 import '../../../core/services/sfx_service.dart';
 import '../../../core/constants/asset_paths.dart';
 import '../../../core/responsive/app_layout_mode.dart';
-import '../../sketch_challenge/widgets/level_gift_node.dart';
+import '../../profile/models/progress_summary.dart';
+import '../../profile/repositories/progress_repository.dart';
+import '../../sketch_challenge/widgets/level_exp_node.dart';
 import '../../sketch_challenge/widgets/level_path_dots_painter.dart';
 import '../models/hitung_hewan_level.dart';
 import '../models/jelajah_stage_models.dart';
@@ -25,11 +30,13 @@ class JelajahStageLevelScreen extends StatefulWidget {
     required this.feature,
     this.progressService,
     this.exploreRepository,
+    this.progressRepository,
   });
 
   final JelajahFeatureKind feature;
   final JelajahProgressService? progressService;
   final ExploreRepository? exploreRepository;
+  final ProgressRepository? progressRepository;
 
   @override
   State<JelajahStageLevelScreen> createState() =>
@@ -43,9 +50,10 @@ class _JelajahStageLevelScreenState extends State<JelajahStageLevelScreen> {
   late JelajahStageState _selectedStage;
   bool _loading = true;
   bool _navigating = false;
+  ProgressSummary? _summary;
 
-  static const _giftXRatio = 0.36;
-  static const _giftYRatio = 0.19;
+  static const _expXRatio = 0.36;
+  static const _expYRatio = 0.19;
 
   @override
   void initState() {
@@ -53,6 +61,7 @@ class _JelajahStageLevelScreenState extends State<JelajahStageLevelScreen> {
     _progressService = widget.progressService ?? JelajahProgressService();
     _scrollController = ScrollController();
     _loadStages();
+    _loadSummary();
   }
 
   @override
@@ -153,6 +162,7 @@ class _JelajahStageLevelScreenState extends State<JelajahStageLevelScreen> {
       );
 
       if (mounted) {
+        unawaited(_loadSummary());
         await _loadStages();
       }
     } finally {
@@ -160,25 +170,13 @@ class _JelajahStageLevelScreenState extends State<JelajahStageLevelScreen> {
     }
   }
 
-  void _onGiftTap() {
-    final completed = _stages.where((s) => s.isCompleted).length;
-    final allDone = completed >= _stages.length && _stages.isNotEmpty;
-    SfxService.instance.play(allDone ? Sfx.success : Sfx.locked);
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(
-            allDone
-                ? 'Hebat! Semua stage ${widget.feature.title} sudah kamu taklukkan! 🎉'
-                : 'Selesaikan semua stage ${widget.feature.title} untuk membuka piala juara! 🏆',
-          ),
-          backgroundColor: allDone
-              ? const Color(0xFF10B981)
-              : const Color(0xFFEAB308),
-          duration: const Duration(seconds: 2),
-        ),
-      );
+  Future<void> _loadSummary() async {
+    try {
+      final summary = await widget.progressRepository?.fetchSummary();
+      if (mounted && summary != null) setState(() => _summary = summary);
+    } on Object {
+      // Level EXP hanya pelengkap; peta tetap bisa dimainkan.
+    }
   }
 
   @override
@@ -202,7 +200,10 @@ class _JelajahStageLevelScreenState extends State<JelajahStageLevelScreen> {
   Widget _buildMap() {
     final completedCount = _stages.where((s) => s.isCompleted).length;
     final totalPlays = _stages.fold(0, (sum, s) => sum + s.completedCount);
-    final totalStars = totalPlays * 5;
+    // EXP didapat sekali per stage; mengulang tidak menambah.
+    final totalExp = _stages
+        .where((s) => s.isCompleted)
+        .fold(0, (sum, s) => sum + s.definition.rewardPoints);
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -213,7 +214,7 @@ class _JelajahStageLevelScreenState extends State<JelajahStageLevelScreen> {
             compact: mode == AppLayoutMode.phoneLandscape,
             completedCount: completedCount,
             totalPlays: totalPlays,
-            totalStars: totalStars,
+            totalExp: totalExp,
           );
         }
 
@@ -226,7 +227,7 @@ class _JelajahStageLevelScreenState extends State<JelajahStageLevelScreen> {
               s.definition.yRatio * contentH,
             ),
           ),
-          Offset(_giftXRatio * w, _giftYRatio * contentH),
+          Offset(_expXRatio * w, _expYRatio * contentH),
         ];
 
         return Stack(
@@ -267,12 +268,12 @@ class _JelajahStageLevelScreenState extends State<JelajahStageLevelScreen> {
                           onTap: () => _onStageTap(stage),
                         ),
                       ),
-                      LevelGiftNode(
-                        xRatio: _giftXRatio,
-                        yRatio: _giftYRatio,
+                      LevelExpNode(
+                        xRatio: _expXRatio,
+                        yRatio: _expYRatio,
                         screenWidth: w,
                         contentHeight: contentH,
-                        onTap: _onGiftTap,
+                        summary: _summary,
                       ),
                       const Positioned(
                         bottom: 0,
@@ -295,7 +296,7 @@ class _JelajahStageLevelScreenState extends State<JelajahStageLevelScreen> {
                     _JelajahStageHeader(
                       title: widget.feature.title,
                       totalPlays: totalPlays,
-                      totalStars: totalStars,
+                      totalExp: totalExp,
                       onBack: () => Navigator.of(context).pop(),
                     ),
                     const SizedBox(height: 12),
@@ -332,7 +333,7 @@ class _JelajahStageLevelScreenState extends State<JelajahStageLevelScreen> {
     required bool compact,
     required int completedCount,
     required int totalPlays,
-    required int totalStars,
+    required int totalExp,
   }) {
     final mapWidth = constraints.maxWidth * (compact ? 0.56 : 0.60);
     final mapHeight = constraints.maxHeight;
@@ -344,7 +345,7 @@ class _JelajahStageLevelScreenState extends State<JelajahStageLevelScreen> {
           s.definition.yRatio * mapHeight,
         ),
       ),
-      Offset(_giftXRatio * mapWidth, _giftYRatio * mapHeight),
+      Offset(_expXRatio * mapWidth, _expYRatio * mapHeight),
     ];
 
     return Row(
@@ -379,13 +380,13 @@ class _JelajahStageLevelScreenState extends State<JelajahStageLevelScreen> {
                   onTap: () => _onStageTap(stage),
                 ),
               ),
-              LevelGiftNode(
-                xRatio: _giftXRatio,
-                yRatio: _giftYRatio,
+              LevelExpNode(
+                xRatio: _expXRatio,
+                yRatio: _expYRatio,
                 screenWidth: mapWidth,
                 contentHeight: mapHeight,
                 scale: scale,
-                onTap: _onGiftTap,
+                summary: _summary,
               ),
             ],
           ),
@@ -402,7 +403,7 @@ class _JelajahStageLevelScreenState extends State<JelajahStageLevelScreen> {
                   _JelajahStageHeader(
                     title: widget.feature.title,
                     totalPlays: totalPlays,
-                    totalStars: totalStars,
+                    totalExp: totalExp,
                     onBack: () => Navigator.of(context).pop(),
                   ),
                   SizedBox(height: compact ? 10 : 16),
@@ -431,13 +432,13 @@ class _JelajahStageHeader extends StatelessWidget {
   const _JelajahStageHeader({
     required this.title,
     required this.totalPlays,
-    required this.totalStars,
+    required this.totalExp,
     required this.onBack,
   });
 
   final String title;
   final int totalPlays;
-  final int totalStars;
+  final int totalExp;
   final VoidCallback onBack;
 
   @override
@@ -504,12 +505,7 @@ class _JelajahStageHeader extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Image.asset(
-                AssetPaths.star,
-                width: 24,
-                height: 24,
-                fit: BoxFit.contain,
-              ),
+              const ExpIcon(size: 24),
               const SizedBox(width: 6),
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -525,7 +521,7 @@ class _JelajahStageHeader extends StatelessWidget {
                     ),
                   ),
                   Text(
-                    '$totalStars Poin',
+                    '$totalExp EXP',
                     style: const TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w900,
@@ -839,8 +835,8 @@ class _JelajahStageActionCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final def = stage.definition;
     final countText = stage.completedCount > 0
-        ? 'Sudah dikerjakan ${stage.completedCount}x • +${def.rewardPoints} Bintang'
-        : 'Belum dikerjakan • +${def.rewardPoints} Bintang';
+        ? 'Sudah dikerjakan ${stage.completedCount}x • ${def.rewardPoints} EXP didapat'
+        : 'Belum dikerjakan • +${def.rewardPoints} EXP';
 
     return Container(
       key: const Key('jelajah_stage_action_card'),

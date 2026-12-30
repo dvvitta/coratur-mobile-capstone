@@ -34,6 +34,10 @@ class _FakeHistory implements HistoryRepository {
   var pending = Completer<List<HistoryArtwork>>();
   @override
   Future<List<HistoryArtwork>> fetchHistory() => pending.future;
+  @override
+  Future<void> deleteItem(HistoryArtwork artwork) async {}
+  @override
+  Future<void> deleteAll() async {}
 }
 
 void main() {

@@ -26,7 +26,7 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('Pelukis Cilik • Level 3'), findsOneWidget);
-      expect(find.text('2 bintang lagi jadi Pelukis Hebat!'), findsOneWidget);
+      expect(find.text('40 EXP lagi untuk naik level!'), findsOneWidget);
 
       // 2. Tiga Stat (Gambar, Bintang, Badge)
       expect(find.byKey(const Key('profile_stat_drawings')), findsOneWidget);

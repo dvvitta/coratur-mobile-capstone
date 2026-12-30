@@ -65,7 +65,7 @@ void main() {
     expect(find.text('Menggambar apel merah'), findsOneWidget);
     expect(find.text('Selesaikan 3 permainan'), findsOneWidget);
     expect(find.text('1 dari 2 misi selesai'), findsOneWidget);
-    expect(find.text('+20'), findsWidgets);
+    expect(find.text('+20 EXP'), findsWidgets);
     expect(find.byKey(const Key('mission_item_m1')), findsOneWidget);
   });
 
@@ -133,11 +133,10 @@ void main() {
       findsOneWidget,
     );
     expect(
-      find.text('Selesaikan misi hari ini dan kumpulkan bintang!'),
+      find.text('Selesaikan misi hari ini dan kumpulkan EXP!'),
       findsOneWidget,
     );
     expect(find.text('1 dari 2 misi selesai'), findsOneWidget);
-    expect(find.text('Selesaikan semua misi'), findsOneWidget);
 
     // Dua kartu misi tampil berdampingan dalam grid.
     final first = tester.getRect(find.byKey(const Key('mission_item_m1')));
@@ -175,7 +174,7 @@ void main() {
         reason: '$size',
       );
       expect(
-        find.text('Selesaikan misi hari ini dan kumpulkan bintang!'),
+        find.text('Selesaikan misi hari ini dan kumpulkan EXP!'),
         findsOneWidget,
         reason: '$size',
       );

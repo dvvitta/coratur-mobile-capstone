@@ -37,6 +37,7 @@ class SketchChallengeResultScreen extends StatelessWidget {
   final SketchChallengePrompt prompt;
   final List<DrawnLine> lines;
   final Size canvasSize;
+  /// EXP baru; 0 bila bintangnya tidak lebih baik dari sebelumnya.
   final int scoreAdded;
   final int starsEarned;
   final String feedbackMessage;
@@ -486,6 +487,18 @@ class SketchChallengeResultScreen extends StatelessWidget {
               fontWeight: FontWeight.w900,
               color: const Color(0xFF5324B6),
               height: 1.12,
+            ),
+          ),
+          Text(
+            scoreAdded > 0
+                ? '+$scoreAdded EXP'
+                : 'EXP level ini sudah kamu dapat',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: s(17),
+              fontWeight: FontWeight.w700,
+              color: const Color(0xFF7C4DFF),
+              height: 1.2,
             ),
           ),
         ],

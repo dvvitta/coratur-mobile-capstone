@@ -4,6 +4,8 @@ import 'package:sketchoo/features/sketch_challenge/repositories/sketch_challenge
 import 'package:sketchoo/features/sketch_challenge/screens/sketch_challenge_level_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sketchoo/features/profile/models/progress_summary.dart';
+import 'package:sketchoo/features/profile/repositories/progress_repository.dart';
 
 /// Repository stub: level 1 active (bebek), sisanya locked — simulasi user baru.
 class _StubRepository implements SketchChallengeLevelRepository {
@@ -12,7 +14,7 @@ class _StubRepository implements SketchChallengeLevelRepository {
     LevelItem(
       levelNumber: 1,
       title: 'Bebek',
-      subtitle: '+20 Bintang',
+      subtitle: 'Sampai 20 EXP',
       status: LevelStatus.active,
       promptId: 'bebek',
       xRatio: 0.58,
@@ -21,7 +23,7 @@ class _StubRepository implements SketchChallengeLevelRepository {
     LevelItem(
       levelNumber: 2,
       title: 'Kucing',
-      subtitle: '+20 Bintang',
+      subtitle: 'Sampai 20 EXP',
       status: LevelStatus.locked,
       promptId: 'kucing',
       xRatio: 0.30,
@@ -30,7 +32,7 @@ class _StubRepository implements SketchChallengeLevelRepository {
     LevelItem(
       levelNumber: 3,
       title: 'Ikan',
-      subtitle: '+20 Bintang',
+      subtitle: 'Sampai 20 EXP',
       status: LevelStatus.locked,
       promptId: 'ikan',
       xRatio: 0.56,
@@ -39,7 +41,7 @@ class _StubRepository implements SketchChallengeLevelRepository {
     LevelItem(
       levelNumber: 4,
       title: 'Kupu-Kupu',
-      subtitle: '+20 Bintang',
+      subtitle: 'Sampai 20 EXP',
       status: LevelStatus.locked,
       promptId: 'kupu_kupu',
       xRatio: 0.28,
@@ -48,7 +50,7 @@ class _StubRepository implements SketchChallengeLevelRepository {
     LevelItem(
       levelNumber: 5,
       title: 'Kura-Kura',
-      subtitle: '+20 Bintang',
+      subtitle: 'Sampai 20 EXP',
       status: LevelStatus.locked,
       promptId: 'kura_kura',
       xRatio: 0.58,
@@ -64,6 +66,17 @@ Future<void> pumpScreen(WidgetTester tester) async {
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 400));
   await tester.pump(const Duration(milliseconds: 400));
+}
+
+class _StubProgress implements ProgressRepository {
+  @override
+  Future<ProgressSummary> fetchSummary() async => const ProgressSummary(
+    completedActivitiesToday: 0,
+    completedMissions: 0,
+    totalPoints: 655,
+    sketchesCompleted: 0,
+    storiesCreated: 0,
+  );
 }
 
 void main() {
@@ -98,7 +111,7 @@ void main() {
     for (var i = 1; i <= 5; i++) {
       expect(find.byKey(Key('level_node_$i')), findsOneWidget);
     }
-    expect(find.byKey(const Key('level_gift_node')), findsOneWidget);
+    expect(find.byKey(const Key('level_exp_node')), findsOneWidget);
   });
 
   testWidgets('HP landscape memakai peta landscape tanpa scroll', (
@@ -117,18 +130,18 @@ void main() {
     // HP landscape memakai peta horizontal, bukan peta portrait yang scroll.
     expect(find.byType(SingleChildScrollView), findsNothing);
     expect(find.byKey(const Key('level_bottom_action_card')), findsOneWidget);
-    expect(find.byKey(const Key('level_gift_node')), findsOneWidget);
+    expect(find.byKey(const Key('level_exp_node')), findsOneWidget);
   });
 
   testWidgets(
-    'menampilkan header, banner dunia, action card, node level, dan gift node',
+    'menampilkan header, banner dunia, action card, node level, dan node EXP',
     (tester) async {
       await tester.pumpWidget(harness());
       await pumpScreen(tester);
 
       // 1. Header elements
       expect(find.text('Sketch Challenge'), findsOneWidget);
-      expect(find.text('Skor'), findsOneWidget);
+      expect(find.text('Bintang'), findsOneWidget);
       expect(find.text('0'), findsOneWidget); // totalStars user baru = 0
       expect(find.byKey(const Key('level_back_button')), findsOneWidget);
 
@@ -145,8 +158,8 @@ void main() {
       expect(find.text('Level 1 Bebek'), findsOneWidget);
       expect(find.byKey(const Key('level_start_button')), findsOneWidget);
 
-      // 4. Gift node
-      expect(find.byKey(const Key('level_gift_node')), findsOneWidget);
+      // 4. Node EXP
+      expect(find.byKey(const Key('level_exp_node')), findsOneWidget);
 
       // 5. Tap Mulai → canvas
       await tester.tap(find.byKey(const Key('level_start_button')));
@@ -165,7 +178,7 @@ void main() {
     expect(find.text('Canvas Screen'), findsOneWidget);
   });
 
-  testWidgets('tap gift node menampilkan snackbar hadiah misteri', (
+  testWidgets('node EXP menampilkan level dan sisa EXP', (
     tester,
   ) async {
     addTearDown(() {
@@ -177,16 +190,19 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
-        home: SketchChallengeLevelScreen(repository: _StubRepository()),
+        home: SketchChallengeLevelScreen(
+          repository: _StubRepository(),
+          progressRepository: _StubProgress(),
+        ),
       ),
     );
     await pumpScreen(tester);
 
-    await tester.tap(find.byKey(const Key('level_gift_node')));
+    await tester.tap(find.byKey(const Key('level_exp_node')));
     await tester.pump();
 
     expect(
-      find.text('Selesaikan semua level untuk membuka hadiah misteri! 🎁'),
+      find.text('Kamu punya 655 EXP. 45 EXP lagi ke Level 8!'),
       findsOneWidget,
     );
   });

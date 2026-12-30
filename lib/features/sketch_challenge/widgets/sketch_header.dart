@@ -1,16 +1,14 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/constants/asset_paths.dart';
+import '../../../core/widgets/exp_icon.dart';
 
 class SketchHeader extends StatelessWidget {
   const SketchHeader({
     super.key,
-    required this.score,
     required this.onBack,
     this.singleLine = false,
   });
 
-  final int score;
   final VoidCallback onBack;
   final bool singleLine;
 
@@ -72,19 +70,14 @@ class SketchHeader extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              Image.asset(
-                AssetPaths.star,
-                width: 26,
-                height: 26,
-                fit: BoxFit.contain,
-              ),
+              const ExpIcon(size: 26),
               const SizedBox(width: 8),
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   const Text(
-                    'Skor',
+                    'Sampai',
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w800,
@@ -93,7 +86,7 @@ class SketchHeader extends StatelessWidget {
                     ),
                   ),
                   Text(
-                    '$score',
+                    '20 EXP',
                     style: const TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w900,

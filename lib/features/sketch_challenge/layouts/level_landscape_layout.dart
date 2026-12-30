@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/constants/asset_paths.dart';
+import '../../profile/models/progress_summary.dart';
 import '../models/level_item_model.dart';
 import '../widgets/level_action_card.dart';
-import '../widgets/level_gift_node.dart';
+import '../widgets/level_exp_node.dart';
 import '../widgets/level_header.dart';
 import '../widgets/level_node_widget.dart';
 import '../widgets/level_path_dots_painter.dart';
@@ -23,7 +24,7 @@ class LevelLandscapeLayout extends StatelessWidget {
     required this.onBack,
     required this.onStart,
     required this.onLevelTap,
-    required this.onGiftTap,
+    this.summary,
   });
 
   final List<LevelItem> levels;
@@ -33,11 +34,13 @@ class LevelLandscapeLayout extends StatelessWidget {
   final VoidCallback onBack;
   final VoidCallback onStart;
   final ValueChanged<LevelItem> onLevelTap;
-  final VoidCallback onGiftTap;
+
+  /// EXP dan level anak; null selama belum dimuat.
+  final ProgressSummary? summary;
 
   static const _nodeScale = 1.35;
-  static const _giftXRatio = 0.90;
-  static const _giftYRatio = 0.36;
+  static const _expXRatio = 0.90;
+  static const _expYRatio = 0.36;
 
   /// Node level bergerak dari kiri ke kanan dengan naik-turun lembut.
   static const _nodeXStart = 0.09;
@@ -140,7 +143,7 @@ class LevelLandscapeLayout extends StatelessWidget {
           );
         }
 
-        nodeCenters.add(Offset(_giftXRatio * w, _giftYRatio * h));
+        nodeCenters.add(Offset(_expXRatio * w, _expYRatio * h));
 
         return Stack(
           fit: StackFit.expand,
@@ -153,12 +156,12 @@ class LevelLandscapeLayout extends StatelessWidget {
               ),
             ),
             ...nodes,
-            LevelGiftNode(
-              xRatio: _giftXRatio,
-              yRatio: _giftYRatio,
+            LevelExpNode(
+              xRatio: _expXRatio,
+              yRatio: _expYRatio,
               screenWidth: w,
               contentHeight: h,
-              onTap: onGiftTap,
+              summary: summary,
               scale: _nodeScale,
             ),
           ],

@@ -175,6 +175,7 @@ class AppRouter {
     },
     AppRoutes.sketchChallengeLevels: (_) => SketchChallengeLevelScreen(
       repository: dependencies?.sketchChallengeLevelRepository,
+      progressRepository: dependencies?.progressRepository,
     ),
     AppRoutes.jelajahCilik: (_) => JelajahScreen(
       exploreRepository: dependencies?.exploreRepository,
@@ -190,6 +191,7 @@ class AppRouter {
       return JelajahStageLevelScreen(
         feature: feature ?? JelajahFeatureKind.hitungHewan,
         exploreRepository: dependencies?.exploreRepository,
+        progressRepository: dependencies?.progressRepository,
         progressService: JelajahProgressService(
           historyRepository: dependencies?.historyRepository,
           exploreRepository: dependencies?.exploreRepository,

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/constants/asset_paths.dart';
+import '../../../core/widgets/exp_icon.dart';
 import '../models/mission_item.dart';
 
 class MissionCard extends StatelessWidget {
@@ -159,15 +159,10 @@ class MissionCard extends StatelessWidget {
         Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Image.asset(
-              AssetPaths.star,
-              width: compact ? 15 : 19,
-              height: compact ? 15 : 19,
-              fit: BoxFit.contain,
-            ),
+            ExpIcon(size: compact ? 15 : 19),
             const SizedBox(width: 3),
             Text(
-              '+${mission.reward}',
+              '+${mission.reward} EXP',
               style: TextStyle(
                 fontSize: compact ? 11 : 12,
                 fontWeight: FontWeight.w800,

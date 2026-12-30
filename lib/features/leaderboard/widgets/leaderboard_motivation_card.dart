@@ -34,7 +34,7 @@ class LeaderboardMotivationCard extends StatelessWidget {
           // Teks Motivasi
           const Expanded(
             child: Text(
-              'Terus belajar dan kumpulkan bintang\nuntuk naik peringkat ya!',
+              'Terus belajar dan kumpulkan EXP\nuntuk naik peringkat ya!',
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontFamily: 'Poppins',

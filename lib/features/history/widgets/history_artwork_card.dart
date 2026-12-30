@@ -1,22 +1,25 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
-import '../../../core/constants/app_routes.dart';
 import '../models/history_artwork_model.dart';
 
 /// Card karya di grid 2 kolom halaman History.
 ///
 /// Layout: thumbnail (height fixed) → info section (judul, badge, tanggal,
-/// bintang, tombol Lanjutkan). Parent ClipRRect handle semua rounded corners
+/// bintang). Parent ClipRRect handle semua rounded corners
 /// sehingga thumbnail tidak perlu radius sendiri.
 class HistoryArtworkCard extends StatelessWidget {
   const HistoryArtworkCard({
     super.key,
     required this.artwork,
+    this.onDelete,
     this.compact = false,
   });
 
   final HistoryArtwork artwork;
+
+  /// Null menyembunyikan tombol hapus.
+  final VoidCallback? onDelete;
   final bool compact;
 
   @override
@@ -43,7 +46,11 @@ class HistoryArtworkCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // ── Thumbnail ───────────────────────────────────────────────
-            _Thumbnail(artwork: artwork, compact: compact),
+            _Thumbnail(
+              artwork: artwork,
+              onDelete: onDelete,
+              compact: compact,
+            ),
 
             // ── Info section ────────────────────────────────────────────
             Padding(
@@ -74,10 +81,6 @@ class HistoryArtworkCard extends StatelessWidget {
                       total: artwork.totalStars,
                       compact: compact,
                     ),
-                  ],
-                  if (artwork.status == ArtworkStatus.inProgress) ...[
-                    SizedBox(height: compact ? 6 : 8),
-                    _ContinueButton(artworkId: artwork.id),
                   ],
                 ],
               ),
@@ -164,8 +167,13 @@ class _ArtworkImage extends StatelessWidget {
 
 /// Thumbnail dengan padding inset dan seluruh sudut rounded seperti desain target.
 class _Thumbnail extends StatelessWidget {
-  const _Thumbnail({required this.artwork, this.compact = false});
+  const _Thumbnail({
+    required this.artwork,
+    this.onDelete,
+    this.compact = false,
+  });
   final HistoryArtwork artwork;
+  final VoidCallback? onDelete;
   final bool compact;
 
   @override
@@ -184,47 +192,54 @@ class _Thumbnail extends StatelessWidget {
               child: _ArtworkImage(artwork: artwork),
             ),
           ),
-          Positioned(
-            top: compact ? 6 : 8,
-            right: compact ? 6 : 8,
-            child: _StatusBadge(status: artwork.status, compact: compact),
-          ),
+          if (onDelete case final onDelete?)
+            Positioned(
+              top: 0,
+              right: 0,
+              child: _DeleteButton(
+                key: Key('history_delete_${artwork.id}'),
+                onTap: onDelete,
+              ),
+            ),
         ],
       ),
     );
   }
 }
 
-class _StatusBadge extends StatelessWidget {
-  const _StatusBadge({required this.status, this.compact = false});
-  final ArtworkStatus status;
-  final bool compact;
+class _DeleteButton extends StatelessWidget {
+  const _DeleteButton({super.key, required this.onTap});
+  final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) {
-    final isCompleted = status == ArtworkStatus.completed;
-    final size = compact ? 22.0 : 28.0;
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        color: isCompleted ? const Color(0xFF00C888) : Colors.white,
-        shape: BoxShape.circle,
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x22000000),
-            blurRadius: 4,
-            offset: Offset(0, 2),
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    label: 'Hapus karya',
+    child: GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      // Area sentuh lebih besar daripada lingkarannya.
+      child: Padding(
+        padding: const EdgeInsets.all(8),
+        child: Container(
+          width: 30,
+          height: 30,
+          decoration: const BoxDecoration(
+            color: Color(0xFFE11D48),
+            shape: BoxShape.circle,
+            boxShadow: [
+              BoxShadow(
+                color: Color(0x33000000),
+                blurRadius: 5,
+                offset: Offset(0, 2),
+              ),
+            ],
           ),
-        ],
+          child: const Icon(Icons.close_rounded, color: Colors.white, size: 19),
+        ),
       ),
-      child: Icon(
-        isCompleted ? Icons.check_rounded : Icons.timelapse_rounded,
-        color: isCompleted ? Colors.white : const Color(0xFF7C4DFF),
-        size: compact ? 14 : 17,
-      ),
-    );
-  }
+    ),
+  );
 }
 
 class _LevelBadge extends StatelessWidget {
@@ -300,63 +315,6 @@ class _StarRow extends StatelessWidget {
           ),
         );
       }),
-    );
-  }
-}
-
-class _ContinueButton extends StatelessWidget {
-  const _ContinueButton({required this.artworkId});
-  final String artworkId;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: double.infinity,
-      height: 34,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(17),
-          gradient: const LinearGradient(
-            colors: [Color(0xFF7C4DFF), Color(0xFF9C70FF)],
-          ),
-          boxShadow: const [
-            BoxShadow(
-              color: Color(0x337C4DFF),
-              blurRadius: 8,
-              offset: Offset(0, 3),
-            ),
-          ],
-        ),
-        child: Material(
-          color: Colors.transparent,
-          child: InkWell(
-            key: Key('history_continue_$artworkId'),
-            onTap: () =>
-                Navigator.of(context)
-                    .pushNamed(AppRoutes.sketchChallengeLevels),
-            borderRadius: BorderRadius.circular(17),
-            child: const Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(
-                  'Lanjutkan',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    color: Colors.white,
-                  ),
-                ),
-                SizedBox(width: 4),
-                Icon(
-                  Icons.arrow_forward_ios_rounded,
-                  size: 11,
-                  color: Colors.white,
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
     );
   }
 }

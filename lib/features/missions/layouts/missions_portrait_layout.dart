@@ -6,7 +6,6 @@ import '../widgets/mission_card.dart';
 import '../widgets/missions_header.dart';
 import '../widgets/missions_progress_card.dart';
 import '../widgets/missions_status_view.dart';
-import '../widgets/missions_surprise_banner.dart';
 
 /// Layout Misi untuk ponsel: satu kolom selebar [Breakpoints.compact].
 class MissionsPortraitLayout extends StatelessWidget {
@@ -57,8 +56,6 @@ class MissionsPortraitLayout extends StatelessWidget {
                     ),
                   );
                 }),
-                const SizedBox(height: 8),
-                const MissionsSurpriseBanner(),
               ],
               const SizedBox(height: 24),
             ],

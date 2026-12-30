@@ -7,13 +7,12 @@ import '../widgets/mission_card.dart';
 import '../widgets/missions_header.dart';
 import '../widgets/missions_progress_card.dart';
 import '../widgets/missions_status_view.dart';
-import '../widgets/missions_surprise_banner.dart';
 
 /// Layout Misi untuk tablet dan layar lebar (>= [Breakpoints.expanded]).
 ///
 /// Susunan dua kolom yang memenuhi lebar layar:
 /// - kiri: daftar misi dalam grid dua kolom;
-/// - kanan: ringkasan progres dan banner kejutan.
+/// - kanan: ringkasan progres.
 class MissionsLandscapeLayout extends StatelessWidget {
   const MissionsLandscapeLayout({
     super.key,
@@ -51,7 +50,7 @@ class MissionsLandscapeLayout extends StatelessWidget {
         children: [
           MissionsHeader(
             onBack: actions.onBack,
-            subtitle: 'Selesaikan misi hari ini dan kumpulkan bintang!',
+            subtitle: 'Selesaikan misi hari ini dan kumpulkan EXP!',
           ),
           const SizedBox(height: 18),
           if (!data.hasContent)
@@ -78,8 +77,6 @@ class MissionsLandscapeLayout extends StatelessWidget {
                         totalCount: data.totalCount,
                         earnedPoints: data.earnedPoints,
                       ),
-                      const SizedBox(height: 16),
-                      const MissionsSurpriseBanner(),
                     ],
                   ),
                 ),

@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../../../core/widgets/app_loader.dart';
 import '../../../core/constants/app_routes.dart';
 import '../../../core/constants/asset_paths.dart';
+import '../../../core/errors/app_failure.dart';
 import '../../../core/responsive/app_layout_mode.dart';
 import '../../../features/home/widgets/home_background.dart';
 import '../models/history_artwork_model.dart';
@@ -11,22 +12,18 @@ import '../repositories/history_repository.dart';
 import '../widgets/history_artwork_card.dart';
 import '../widgets/history_bottom_nav.dart';
 import '../widgets/history_empty_state.dart';
-import '../widgets/history_filter_tabs.dart';
 import '../widgets/history_greeting_card.dart';
-
-export '../widgets/history_filter_tabs.dart' show HistoryFilter;
+import '../widgets/history_manage_bar.dart';
 
 class HistoryScreen extends StatefulWidget {
   const HistoryScreen({
     super.key,
-    this.initialFilter = HistoryFilter.semua,
     this.userName = 'Arka',
     this.isEmbedded = false,
     this.initialArtworks,
     this.repository,
   });
 
-  final HistoryFilter initialFilter;
   final String userName;
   final bool isEmbedded;
   final List<HistoryArtwork>? initialArtworks;
@@ -40,7 +37,6 @@ class HistoryScreen extends StatefulWidget {
       levelLabel: 'Level 3 • Kupu-kupu',
       dateLabel: '12 Apr 2025',
       imageAssetPath: AssetPaths.historyArtMatahari,
-      status: ArtworkStatus.completed,
       earnedStars: 3,
       totalStars: 3,
     ),
@@ -50,7 +46,6 @@ class HistoryScreen extends StatefulWidget {
       levelLabel: 'Level 2 • Kendaraan',
       dateLabel: '10 Apr 2025',
       imageAssetPath: AssetPaths.historyArtMobil,
-      status: ArtworkStatus.completed,
       earnedStars: 2,
       totalStars: 3,
     ),
@@ -60,7 +55,6 @@ class HistoryScreen extends StatefulWidget {
       levelLabel: 'Level 2 • Hewan',
       dateLabel: '8 Apr 2025',
       imageAssetPath: AssetPaths.historyArtKucing,
-      status: ArtworkStatus.completed,
       earnedStars: 2,
       totalStars: 3,
     ),
@@ -70,7 +64,6 @@ class HistoryScreen extends StatefulWidget {
       levelLabel: 'Level 1 • Benda Sekitar',
       dateLabel: '6 Apr 2025',
       imageAssetPath: AssetPaths.historyArtBunga,
-      status: ArtworkStatus.completed,
       earnedStars: 1,
       totalStars: 3,
     ),
@@ -81,17 +74,17 @@ class HistoryScreen extends StatefulWidget {
 }
 
 class _HistoryScreenState extends State<HistoryScreen> {
-  late HistoryFilter _currentFilter;
   late List<HistoryArtwork> _allArtworks;
   bool _loading = false;
   bool _failed = false;
+  bool _managing = false;
+  bool _deleting = false;
 
   // ── Lifecycle ─────────────────────────────────────────────────────────────
 
   @override
   void initState() {
     super.initState();
-    _currentFilter = widget.initialFilter;
     _allArtworks =
         widget.initialArtworks ??
         (widget.userName == 'Arka' && widget.repository == null
@@ -154,29 +147,95 @@ class _HistoryScreenState extends State<HistoryScreen> {
     );
   }
 
-  void _onFilterChanged(HistoryFilter filter) =>
-      setState(() => _currentFilter = filter);
+  Future<void> _deleteItem(HistoryArtwork artwork) => _delete(
+    title: 'Hapus "${artwork.title}"?',
+    request: () async => widget.repository?.deleteItem(artwork),
+    remaining: () => [
+      for (final item in _allArtworks)
+        if (!identical(item, artwork)) item,
+    ],
+  );
+
+  Future<void> _deleteAll() => _delete(
+    title: 'Hapus semua karya?',
+    request: () async => widget.repository?.deleteAll(),
+    remaining: () => const [],
+  );
+
+  Future<void> _delete({
+    required String title,
+    required Future<void> Function() request,
+    required List<HistoryArtwork> Function() remaining,
+  }) async {
+    if (_deleting) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(title),
+        content: const Text(
+          'Karya yang dihapus tidak bisa ditampilkan lagi. '
+          'Bintang dan EXP di Profil tetap aman.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            key: const Key('history_delete_confirm'),
+            style: FilledButton.styleFrom(
+              backgroundColor: const Color(0xFFE11D48),
+            ),
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Hapus'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    setState(() => _deleting = true);
+    var message = 'Sudah dihapus';
+    try {
+      await request();
+      if (!mounted) return;
+      setState(() {
+        _allArtworks = remaining();
+        if (_allArtworks.isEmpty) _managing = false;
+      });
+    } on Object catch (error) {
+      message = error is AppFailure
+          ? error.message
+          : 'Belum terhapus. Coba lagi, ya.';
+    }
+    if (!mounted) return;
+    setState(() => _deleting = false);
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Widget _buildManageBar() => HistoryManageBar(
+    managing: _managing,
+    onToggle: () => setState(() => _managing = !_managing),
+    onDeleteAll: _deleting ? null : _deleteAll,
+  );
 
   void _onStartDrawing() =>
       Navigator.of(context).pushNamed(AppRoutes.sketchChallengeLevels);
 
-  List<HistoryArtwork> get _filteredArtworks {
-    switch (_currentFilter) {
-      case HistoryFilter.semua:
-        return _allArtworks;
-      case HistoryFilter.selesai:
-        return _allArtworks
-            .where((a) => a.status == ArtworkStatus.completed)
-            .toList();
-      case HistoryFilter.proses:
-        return _allArtworks
-            .where((a) => a.status == ArtworkStatus.inProgress)
-            .toList();
-    }
-  }
-
   // Kalkulasi dari data real — bukan hardcode.
-  int get _totalStars => _allArtworks.fold(0, (sum, a) => sum + a.earnedStars);
+  /// Nilai terbaik tiap gambar; mengulang gambar yang sama dihitung sekali.
+  int get _totalStars {
+    final best = <String, int>{};
+    for (final artwork in _allArtworks) {
+      final stars = best[artwork.title] ?? 0;
+      if (artwork.earnedStars >= stars) {
+        best[artwork.title] = artwork.earnedStars;
+      }
+    }
+    return best.values.fold(0, (sum, stars) => sum + stars);
+  }
 
   int get _totalArtworks => _allArtworks.length;
 
@@ -184,7 +243,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final displayed = _filteredArtworks;
+    final displayed = _allArtworks;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: const SystemUiOverlayStyle(
@@ -237,20 +296,20 @@ class _HistoryScreenState extends State<HistoryScreen> {
                       ),
                     ),
                     const SizedBox(height: 16),
-                    Padding(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: horizontalPadding,
+                    if (displayed.isNotEmpty) ...[
+                      Padding(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: horizontalPadding,
+                        ),
+                        child: _buildManageBar(),
                       ),
-                      child: HistoryFilterTabs(
-                        currentFilter: _currentFilter,
-                        onFilterChanged: _onFilterChanged,
-                      ),
-                    ),
-                    const SizedBox(height: 16),
+                      const SizedBox(height: 8),
+                    ],
                     Expanded(
                       child: displayed.isNotEmpty
                           ? _ArtworkGrid(
                               artworks: displayed,
+                              onDelete: _managing ? _deleteItem : null,
                               isEmbedded: widget.isEmbedded,
                               landscape: isTabletLandscape,
                               maxWidth: constraints.maxWidth,
@@ -272,9 +331,6 @@ class _HistoryScreenState extends State<HistoryScreen> {
     required double width,
   }) {
     final crossAxisCount = width >= 760 ? 4 : 3;
-    final hasInProgress = displayed.any(
-      (a) => a.status == ArtworkStatus.inProgress,
-    );
     return ScrollConfiguration(
       behavior: const ScrollBehavior().copyWith(overscroll: false),
       child: CustomScrollView(
@@ -295,13 +351,9 @@ class _HistoryScreenState extends State<HistoryScreen> {
                     totalArtworks: _totalArtworks,
                     compact: true,
                   ),
-                  const SizedBox(height: 10),
-                  HistoryFilterTabs(
-                    currentFilter: _currentFilter,
-                    onFilterChanged: _onFilterChanged,
-                    compact: true,
-                  ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 8),
+                  if (displayed.isNotEmpty) _buildManageBar(),
+                  const SizedBox(height: 6),
                 ],
               ),
             ),
@@ -319,11 +371,16 @@ class _HistoryScreenState extends State<HistoryScreen> {
                   crossAxisCount: crossAxisCount,
                   crossAxisSpacing: 12,
                   mainAxisSpacing: 12,
-                  mainAxisExtent: hasInProgress ? 210 : 186,
+                  mainAxisExtent: 186,
                 ),
                 delegate: SliverChildBuilderDelegate(
-                  (_, i) =>
-                      HistoryArtworkCard(artwork: displayed[i], compact: true),
+                  (_, i) => HistoryArtworkCard(
+                    artwork: displayed[i],
+                    compact: true,
+                    onDelete: _managing
+                        ? () => _deleteItem(displayed[i])
+                        : null,
+                  ),
                   childCount: displayed.length,
                 ),
               ),
@@ -394,21 +451,20 @@ class _ArtworkGrid extends StatelessWidget {
   const _ArtworkGrid({
     required this.artworks,
     required this.isEmbedded,
+    this.onDelete,
     this.landscape = false,
     this.maxWidth = 0,
   });
 
   final List<HistoryArtwork> artworks;
   final bool isEmbedded;
+  final ValueChanged<HistoryArtwork>? onDelete;
   final bool landscape;
   final double maxWidth;
 
   @override
   Widget build(BuildContext context) {
     final crossAxisCount = landscape ? (maxWidth >= 1100 ? 4 : 3) : 2;
-    final hasInProgress = artworks.any(
-      (a) => a.status == ArtworkStatus.inProgress,
-    );
     return ScrollConfiguration(
       behavior: const ScrollBehavior().copyWith(overscroll: false),
       child: GridView.builder(
@@ -425,10 +481,13 @@ class _ArtworkGrid extends StatelessWidget {
           crossAxisCount: crossAxisCount,
           crossAxisSpacing: landscape ? 18 : 14,
           mainAxisSpacing: landscape ? 18 : 14,
-          mainAxisExtent: landscape ? (hasInProgress ? 268 : 242) : 270,
+          mainAxisExtent: landscape ? 242 : 236,
         ),
         itemCount: artworks.length,
-        itemBuilder: (_, i) => HistoryArtworkCard(artwork: artworks[i]),
+        itemBuilder: (_, i) => HistoryArtworkCard(
+          artwork: artworks[i],
+          onDelete: onDelete == null ? null : () => onDelete!(artworks[i]),
+        ),
       ),
     );
   }

@@ -2,7 +2,6 @@ import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../../history/models/history_artwork_model.dart';
 import '../../history/repositories/history_repository.dart';
 import '../models/jelajah_stage_models.dart';
 import '../repositories/explore_repository.dart';
@@ -71,10 +70,7 @@ class JelajahProgressService {
         final artworks = await repo.fetchHistory();
         final remoteCounts = <String, int>{};
         for (final item in artworks) {
-          if (item.levelLabel != 'Jelajah Cilik' ||
-              item.status != ArtworkStatus.completed) {
-            continue;
-          }
+          if (item.levelLabel != 'Jelajah Cilik') continue;
           final key = matchStageKeyFromTitle(item.title);
           if (key != null) {
             remoteCounts[key] = (remoteCounts[key] ?? 0) + 1;

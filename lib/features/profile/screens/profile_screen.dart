@@ -187,10 +187,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
   String get _remainingText =>
       widget.remainingStarsText ??
       (_summary != null
-          ? '${_summary!.remainingPointsForNextLevel} bintang lagi untuk naik level!'
+          ? '${_summary!.remainingPointsForNextLevel} EXP lagi untuk naik level!'
           : (_isDefaultMock
-                ? '2 bintang lagi jadi Pelukis Hebat!'
-                : 'Kumpulkan 5 bintang untuk naik level!'));
+                ? '40 EXP lagi untuk naik level!'
+                : 'Kumpulkan 100 EXP untuk naik level!'));
 
   int get _drawings =>
       widget.totalDrawings ??
@@ -198,7 +198,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       (_isDefaultMock ? 4 : 0);
   int get _stars =>
       widget.totalStars ??
-      _summary?.totalPoints ??
+      _summary?.totalStars ??
       (_isDefaultMock ? 8 : 0);
   int get _badges =>
       widget.totalBadges ??

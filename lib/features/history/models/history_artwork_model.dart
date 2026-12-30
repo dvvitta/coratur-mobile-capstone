@@ -1,5 +1,3 @@
-enum ArtworkStatus { completed, inProgress }
-
 class HistoryArtwork {
   const HistoryArtwork({
     required this.id,
@@ -8,7 +6,7 @@ class HistoryArtwork {
     required this.dateLabel,
     required this.imageAssetPath,
     this.imageUrl,
-    required this.status,
+    this.type,
     this.earnedStars = 3,
     this.totalStars = 3,
   });
@@ -19,7 +17,9 @@ class HistoryArtwork {
   final String dateLabel;
   final String imageAssetPath;
   final String? imageUrl;
-  final ArtworkStatus status;
+
+  /// Jenis riwayat di server; dipakai saat menghapus.
+  final String? type;
 
   /// 0 untuk karya tanpa penilaian bintang; baris bintangnya disembunyikan.
   final int earnedStars;

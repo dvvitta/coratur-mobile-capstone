@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/constants/asset_paths.dart';
+import '../../../core/widgets/exp_icon.dart';
 
 class MissionsProgressCard extends StatelessWidget {
   const MissionsProgressCard({
@@ -33,12 +33,7 @@ class MissionsProgressCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Image.asset(
-                AssetPaths.star,
-                width: compact ? 20 : 26,
-                height: compact ? 20 : 26,
-                fit: BoxFit.contain,
-              ),
+              ExpIcon(size: compact ? 20 : 26),
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
@@ -51,7 +46,7 @@ class MissionsProgressCard extends StatelessWidget {
                 ),
               ),
               Text(
-                '+$earnedPoints',
+                '+$earnedPoints EXP',
                 style: TextStyle(
                   fontSize: compact ? 13.5 : 15,
                   fontWeight: FontWeight.w800,

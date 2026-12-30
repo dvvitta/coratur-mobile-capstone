@@ -215,7 +215,7 @@ void main() {
     expect(find.text('Misi'), findsOneWidget);
     expect(find.text('Kembali'), findsOneWidget);
     expect(find.text('1 dari 4 misi selesai'), findsOneWidget);
-    expect(find.text('Selesaikan semua misi'), findsOneWidget);
+    expect(find.byType(MissionsScreen), findsOneWidget);
 
     // Tombol kembali kembali ke Home
     await tester.tap(find.byKey(const Key('missions_back_button')));

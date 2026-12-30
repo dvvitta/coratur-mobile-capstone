@@ -60,11 +60,10 @@ class RemoteHistoryRepository implements HistoryRepository {
         final items = decoded['items'];
         if (items is! List || items.isEmpty) break;
         results.addAll(
-          items.whereType<Map<String, dynamic>>().map((item) {
+          items.whereType<Map<String, dynamic>>().where(_isArtwork).map((item) {
             final title = _stringValue(item['title']) ?? 'Karya';
             final score = _asInt(item['score']);
             final itemType = item['type'] as String?;
-            final isIncompleteExplore = itemType == 'explore' && score <= 0;
             return HistoryArtwork(
               id: _stringValue(item['id']) ?? title,
               title: title,
@@ -78,9 +77,7 @@ class RemoteHistoryRepository implements HistoryRepository {
               imageUrl:
                   _stringValue(item['artwork_image_url']) ??
                   _stringValue(item['image_url']),
-              status: isIncompleteExplore
-                  ? ArtworkStatus.inProgress
-                  : ArtworkStatus.completed,
+              type: itemType,
               earnedStars: _stars(itemType, item['stars_earned'], score),
               totalStars: 3,
             );
@@ -99,6 +96,43 @@ class RemoteHistoryRepository implements HistoryRepository {
       );
     }
   }
+
+  @override
+  Future<void> deleteItem(HistoryArtwork artwork) =>
+      _delete('/history/${artwork.type}/${artwork.id}');
+
+  @override
+  Future<void> deleteAll() => _delete('/history');
+
+  Future<void> _delete(String path) async {
+    final base = baseUrl.endsWith('/')
+        ? baseUrl.substring(0, baseUrl.length - 1)
+        : baseUrl;
+    final http.Response response;
+    try {
+      response = await _client
+          .delete(
+            Uri.parse('$base$path'),
+            headers: {
+              HttpHeaders.acceptHeader: 'application/json',
+              HttpHeaders.authorizationHeader: 'Bearer ${tokenProvider() ?? ''}',
+            },
+          )
+          .timeout(const Duration(seconds: 15));
+    } on Object {
+      throw const AppFailure(
+        message: 'Belum terhapus. Periksa jaringan, lalu coba lagi.',
+        isRetryable: true,
+      );
+    }
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw appFailureFromResponse(response);
+    }
+  }
+
+  /// Jawaban salah di Jelajah Cilik bukan karya.
+  static bool _isArtwork(Map<String, dynamic> item) =>
+      item['type'] != 'explore' || _asInt(item['score']) > 0;
 
   /// Hanya tantangan menggambar yang dinilai dengan bintang.
   static int _stars(String? type, Object? stars, int score) {
