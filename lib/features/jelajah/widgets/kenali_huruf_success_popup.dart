@@ -50,7 +50,7 @@ class KenaliHurufSuccessPopup extends StatelessWidget {
               style: TextStyle(
                 color: const Color(0xFF3B9E2F),
                 fontSize: 25 * scale,
-                fontWeight: FontWeight.w900,
+                fontWeight: FontWeight.w700,
               ),
             ),
             SizedBox(height: 5 * scale),
@@ -60,7 +60,7 @@ class KenaliHurufSuccessPopup extends StatelessWidget {
               style: TextStyle(
                 color: const Color(0xFF665E83),
                 fontSize: 13 * scale,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w500,
               ),
             ),
             SizedBox(height: 16 * scale),

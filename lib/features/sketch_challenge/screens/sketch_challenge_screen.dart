@@ -405,14 +405,23 @@ class _SketchChallengeScreenState extends State<SketchChallengeScreen> {
           ),
           elevation: 0,
         ),
-        child: const Text(
-          'Selesai',
-          style: TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.w800,
-            color: Colors.white,
-          ),
-        ),
+        child: _submitting
+            ? const SizedBox(
+                width: 22,
+                height: 22,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2.6,
+                  color: Color(0xFF7C4DFF),
+                ),
+              )
+            : const Text(
+                'Selesai',
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w800,
+                  color: Colors.white,
+                ),
+              ),
       ),
     );
   }

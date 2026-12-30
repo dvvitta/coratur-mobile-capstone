@@ -10,9 +10,9 @@ void main() {
     return MaterialApp(
       home: VerifyResetCodeScreen(email: email),
       routes: {
-        AppRoutes.home: (_) => const StructurePlaceholderPage(
-          title: 'Beranda',
-          routeName: AppRoutes.home,
+        AppRoutes.newPassword: (_) => const StructurePlaceholderPage(
+          title: 'Password baru',
+          routeName: AppRoutes.newPassword,
         ),
       },
     );
@@ -47,7 +47,7 @@ void main() {
     // Awalnya tombol disabled karena belum 4 digit
     await tester.tap(find.byKey(const Key('verify_code_submit')));
     await tester.pump();
-    expect(find.text('Beranda'), findsNothing);
+    expect(find.text('Password baru'), findsNothing);
 
     // Isi 4 digit: 4, 7, 9, 7 (sesuai contoh reset.png)
     final digits = ['4', '7', '9', '7'];
@@ -59,7 +59,7 @@ void main() {
     await tester.tap(find.byKey(const Key('verify_code_submit')));
     await tester.pumpAndSettle();
 
-    expect(find.text('Beranda'), findsOneWidget);
+    expect(find.text('Password baru'), findsOneWidget);
   });
 
   testWidgets('resend email memunculkan snackbar', (tester) async {

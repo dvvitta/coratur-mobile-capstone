@@ -9,6 +9,7 @@ class ProfileStatsRow extends StatelessWidget {
     required this.stars,
     required this.badges,
     this.onBadgesTap,
+    this.loading = false,
     this.compact = false,
   });
 
@@ -16,6 +17,7 @@ class ProfileStatsRow extends StatelessWidget {
   final int stars;
   final int badges;
   final VoidCallback? onBadgesTap;
+  final bool loading;
   final bool compact;
 
   @override
@@ -29,6 +31,7 @@ class ProfileStatsRow extends StatelessWidget {
             iconBgColor: const Color(0xFFE0F8EA),
             iconColor: const Color(0xFF20B879),
             value: drawings,
+            loading: loading,
             label: 'Gambar',
             compact: compact,
           ),
@@ -41,6 +44,7 @@ class ProfileStatsRow extends StatelessWidget {
             iconBgColor: const Color(0xFFFFF4D5),
             iconColor: const Color(0xFFF2B51B),
             value: stars,
+            loading: loading,
             label: 'Bintang',
             compact: compact,
           ),
@@ -53,6 +57,7 @@ class ProfileStatsRow extends StatelessWidget {
             iconBgColor: const Color(0xFFEAE4FF),
             iconColor: const Color(0xFF7042F5),
             value: badges,
+            loading: loading,
             label: 'Badge',
             compact: compact,
             onTap: onBadgesTap,
@@ -73,6 +78,7 @@ class ProfileStatCard extends StatelessWidget {
     this.icon,
     this.iconAsset,
     this.onTap,
+    this.loading = false,
     this.compact = false,
   }) : assert(
          icon != null || iconAsset != null,
@@ -86,6 +92,7 @@ class ProfileStatCard extends StatelessWidget {
   final int value;
   final String label;
   final VoidCallback? onTap;
+  final bool loading;
   final bool compact;
 
   @override
@@ -129,13 +136,30 @@ class ProfileStatCard extends StatelessWidget {
             ),
           ),
           SizedBox(height: compact ? 6 : 10),
-          Text(
-            '$value',
-            style: TextStyle(
-              fontSize: compact ? 17 : 22,
-              fontWeight: FontWeight.w900,
-              color: const Color(0xFF19162F),
-            ),
+          Stack(
+            alignment: Alignment.center,
+            children: [
+              // Tetap menempati ruang agar kartu tidak berubah tinggi.
+              Opacity(
+                opacity: loading ? 0 : 1,
+                child: Text(
+                  '$value',
+                  style: TextStyle(
+                    fontSize: compact ? 17 : 22,
+                    fontWeight: FontWeight.w900,
+                    color: const Color(0xFF19162F),
+                  ),
+                ),
+              ),
+              if (loading)
+                SizedBox.square(
+                  dimension: compact ? 14 : 18,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2.4,
+                    color: iconColor,
+                  ),
+                ),
+            ],
           ),
           const SizedBox(height: 2),
           Text(

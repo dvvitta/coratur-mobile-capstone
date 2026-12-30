@@ -18,6 +18,7 @@ import '../models/profile_photo.dart';
 import '../models/progress_summary.dart';
 import '../repositories/progress_repository.dart';
 import '../services/profile_photo_service.dart';
+import '../widgets/account_form_sheet.dart';
 import '../widgets/change_profile_photo_sheet.dart';
 import '../widgets/classroom_code_sheet.dart';
 import '../../../core/widgets/curator_bottom_nav.dart';
@@ -37,6 +38,8 @@ class ProfileScreen extends StatefulWidget {
     this.onLogout,
     this.profilePhotoService,
     this.onJoinClassroom,
+    this.onChangeName,
+    this.onChangePassword,
     this.initialJoinedClassName,
     this.initialJoinedTeacherName,
     this.profilePhoto,
@@ -64,6 +67,12 @@ class ProfileScreen extends StatefulWidget {
   /// Callback remote untuk menghubungkan siswa ke kelas dengan kode 6 karakter.
   final Future<Map<String, String>?> Function(String code)? onJoinClassroom;
 
+  /// Menyimpan nama baru; null menyembunyikan tombolnya.
+  final Future<void> Function(String name)? onChangeName;
+
+  /// Mengganti password akun; null menyembunyikan menunya.
+  final Future<void> Function(String current, String next)? onChangePassword;
+
   final String? initialJoinedClassName;
   final String? initialJoinedTeacherName;
 
@@ -89,6 +98,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   late final ProfilePhotoService _photoService;
   ProfilePhoto? _profilePhoto;
   ProgressSummary? _summary;
+  bool _loadingSummary = false;
 
   @override
   void initState() {
@@ -106,12 +116,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Future<void> _loadProgressSummary() async {
+    if (_summary == null) setState(() => _loadingSummary = true);
     try {
       final summary = await widget.progressRepository!.fetchSummary();
       if (!mounted) return;
       setState(() => _summary = summary);
     } on Object {
       // Abaikan kegagalan ringan; tetap tampilkan nilai default sesi.
+    } finally {
+      if (mounted) setState(() => _loadingSummary = false);
     }
   }
 
@@ -253,6 +266,35 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
+  Future<void> _onEditName() async {
+    final saved = await showEditNameSheet(
+      context,
+      currentName: widget.userName,
+      onSubmit: widget.onChangeName!,
+    );
+    if (saved) _showSaved('Nama berhasil diganti');
+  }
+
+  Future<void> _onChangePassword() async {
+    final saved = await showChangePasswordSheet(
+      context,
+      onSubmit: widget.onChangePassword!,
+    );
+    if (saved) _showSaved('Password berhasil diganti');
+  }
+
+  void _showSaved(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(message),
+          backgroundColor: const Color(0xFF6C42F5),
+        ),
+      );
+  }
+
   void _onOpenHelp() {
     Navigator.of(context).pushNamed(AppRoutes.help);
   }
@@ -338,6 +380,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               isSoundEnabled: SfxService.instance.enabled,
               isMusicEnabled: BackgroundMusic.enabled,
               isEmbedded: widget.isEmbedded,
+              isLoadingStats: _loadingSummary,
             );
             final actions = ProfileLayoutActions(
               onEditAvatar: _onChangeProfilePhoto,
@@ -368,6 +411,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
               },
               onOpenHelp: _onOpenHelp,
               onLogout: _onLogout,
+              onEditName: widget.onChangeName == null ? null : _onEditName,
+              onChangePassword: widget.onChangePassword == null
+                  ? null
+                  : _onChangePassword,
             );
 
             final layoutMode = resolveAppLayoutMode(constraints.biggest);

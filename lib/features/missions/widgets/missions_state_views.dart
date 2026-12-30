@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/widgets/app_loader.dart';
 import '../../../core/constants/app_routes.dart';
 import '../../../core/errors/app_failure.dart';
 
@@ -11,13 +12,7 @@ class MissionsLoadingView extends StatelessWidget {
     return const Padding(
       key: Key('missions_loading'),
       padding: EdgeInsets.symmetric(vertical: 48),
-      child: Center(
-        child: SizedBox(
-          width: 28,
-          height: 28,
-          child: CircularProgressIndicator(strokeWidth: 2.6),
-        ),
-      ),
+      child: AppLoader(),
     );
   }
 }

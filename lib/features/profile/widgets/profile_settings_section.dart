@@ -78,6 +78,19 @@ class ProfileSettingsSection extends StatelessWidget {
             onTap: actions.onOpenClassroomCode,
             trailing: const ProfileChevronButton(),
           ),
+        if (actions.onChangePassword case final onChangePassword?) ...[
+          SizedBox(height: gap),
+          ProfileSettingCard(
+            key: const Key('profile_change_password'),
+            icon: Icons.lock_outline_rounded,
+            iconBgColor: const Color(0xFFFFE4EA),
+            iconColor: const Color(0xFFE11D48),
+            title: 'Ganti Password',
+            compact: compact,
+            onTap: onChangePassword,
+            trailing: const ProfileChevronButton(),
+          ),
+        ],
         SizedBox(height: gap),
         ProfileSettingCard(
           icon: Icons.help_outline_rounded,

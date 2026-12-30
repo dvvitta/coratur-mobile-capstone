@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../../core/widgets/app_loader.dart';
 import '../../../core/services/sfx_service.dart';
 import '../../../core/constants/asset_paths.dart';
 import '../../../core/responsive/app_layout_mode.dart';
@@ -192,9 +193,7 @@ class _JelajahStageLevelScreenState extends State<JelajahStageLevelScreen> {
       ),
       child: Scaffold(
         body: _loading
-            ? const Center(
-                child: CircularProgressIndicator(color: Color(0xFF7546F8)),
-              )
+            ? const AppLoader()
             : _buildMap(),
       ),
     );

@@ -7,6 +7,7 @@ import '../features/authentication/controllers/auth_controller.dart';
 import '../features/authentication/models/auth_tab.dart';
 import '../features/authentication/screens/auth_screen.dart';
 import '../features/authentication/screens/forgot_password_screen.dart';
+import '../features/authentication/screens/new_password_screen.dart';
 import '../features/authentication/screens/verify_email_screen.dart';
 import '../features/authentication/screens/verify_reset_code_screen.dart';
 import '../features/jelajah/models/jelajah_stage_models.dart';
@@ -108,6 +109,12 @@ class AppRouter {
         onJoinClassroom: current != null && current.apiBaseUrl.isNotEmpty
             ? (code) => current.joinClassroom(code)
             : null,
+        onChangeName: current != null && current.canEditAccount
+            ? current.updateName
+            : null,
+        onChangePassword: current != null && current.canEditAccount
+            ? current.changePassword
+            : null,
         initialJoinedClassName: current?.sessionStore.joinedClassName,
         initialJoinedTeacherName: current?.sessionStore.joinedTeacherName,
       ),
@@ -144,6 +151,10 @@ class AppRouter {
         authRepository: dependencies?.authRepository,
       );
     },
+    AppRoutes.newPassword: (context) => NewPasswordScreen(
+      resetToken: ModalRoute.of(context)?.settings.arguments as String? ?? '',
+      authRepository: dependencies?.authRepository,
+    ),
     AppRoutes.home: (_) => _mainRoute(NavIndex.home),
     AppRoutes.notifications: (_) => NotificationsScreen(
       repository:

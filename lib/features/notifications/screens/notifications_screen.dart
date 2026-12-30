@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../../core/widgets/app_loader.dart';
 import '../../../core/responsive/app_layout_mode.dart';
 import '../../../core/widgets/glass_surface.dart';
 import '../../home/widgets/home_background.dart';
@@ -212,7 +213,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                         ),
                         Expanded(
                           child: _loading
-                              ? const Center(child: CircularProgressIndicator())
+                              ? const AppLoader()
                               : _items.isEmpty
                               ? NotificationEmptyState(
                                   compact: isPhoneLandscape,

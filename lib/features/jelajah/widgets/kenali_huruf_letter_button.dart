@@ -41,7 +41,7 @@ class KenaliHurufLetterButton extends StatelessWidget {
     final radius = 26 * scale;
     final letterStyle = TextStyle(
       fontSize: 54 * scale,
-      fontWeight: FontWeight.w900,
+      fontWeight: FontWeight.w700,
       height: 1,
     );
 
@@ -66,7 +66,7 @@ class KenaliHurufLetterButton extends StatelessWidget {
               child: Stack(
                 children: [
                   Transform.translate(
-                    offset: Offset(0, 4.5 * scale),
+                    offset: Offset(0, 3 * scale),
                     child: Text(
                       letter,
                       style: letterStyle.copyWith(color: style.textBottom),

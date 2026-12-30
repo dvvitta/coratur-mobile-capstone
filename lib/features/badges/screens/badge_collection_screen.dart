@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/widgets/app_loader.dart';
 import '../../../core/errors/app_failure.dart';
 import '../../../core/responsive/app_layout_mode.dart';
 import '../../../core/widgets/curator_bottom_nav.dart';
@@ -62,7 +63,7 @@ class _BadgeCollectionScreenState extends State<BadgeCollectionScreen> {
     hasScrollBody: false,
     child: Center(
       child: _loading
-          ? const CircularProgressIndicator()
+          ? const AppLoader()
           : Padding(
               padding: const EdgeInsets.fromLTRB(24, 24, 24, 120),
               child: Column(

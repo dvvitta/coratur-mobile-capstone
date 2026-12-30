@@ -27,6 +27,7 @@ import '../data/remote/remote_sketch_challenge_complete_repository.dart';
 import '../data/remote/remote_sketch_challenge_repository.dart';
 import '../data/remote/remote_sketch_to_story_repository.dart';
 import '../features/sketch_to_story/repositories/sketch_to_story_repository.dart';
+import '../features/authentication/models/auth_user.dart';
 import '../features/authentication/repositories/auth_repository.dart';
 import '../features/authentication/services/remembered_email_store.dart';
 import '../features/missions/repositories/mission_repository.dart';
@@ -240,6 +241,67 @@ class AppDependencies {
       return {'className': className, 'teacherName': teacherName};
     }
     throw appFailureFromResponse(response);
+  }
+
+  /// Nama dan password hanya bisa diganti pada akun yang tersimpan di server.
+  bool get canEditAccount => apiBaseUrl.isNotEmpty;
+
+  /// Mengganti nama akun di server, lalu di sesi.
+  Future<void> updateName(String name) async {
+    await _sendAccount('PATCH', '/users/me', {'name': name});
+    final user = _userWithCurrentPhoto(name: name);
+    if (user != null) sessionStore.setUser(user);
+  }
+
+  /// SessionStore memuat ulang foto dari data user, jadi foto yang baru
+  /// diganti harus ikut dibawa.
+  AuthUser? _userWithCurrentPhoto({String? name}) {
+    final user = sessionStore.currentUser;
+    if (user == null) return null;
+    return AuthUser(
+      id: user.id,
+      name: name ?? user.name,
+      email: user.email,
+      avatar: sessionStore.profilePhoto?.toSerializedString() ?? user.avatar,
+      role: user.role,
+    );
+  }
+
+  /// Mengganti password. Sesi lama dicabut server, jadi token baru disimpan.
+  Future<void> changePassword(String current, String next) async {
+    final data = await _sendAccount('POST', '/users/me/password', {
+      'current_password': current,
+      'new_password': next,
+    });
+    final user = _userWithCurrentPhoto();
+    final token = data['access_token'];
+    if (user == null || token is! String) return;
+    sessionStore.setSession(
+      user: user,
+      accessToken: token,
+      refreshToken: data['refresh_token'] as String?,
+    );
+  }
+
+  Future<Map<String, dynamic>> _sendAccount(
+    String method,
+    String path,
+    Map<String, String> body,
+  ) async {
+    final base = apiBaseUrl.endsWith('/')
+        ? apiBaseUrl.substring(0, apiBaseUrl.length - 1)
+        : apiBaseUrl;
+    final request = http.Request(method, Uri.parse('$base$path'))
+      ..headers['Content-Type'] = 'application/json'
+      ..headers['Authorization'] = 'Bearer ${sessionStore.accessToken ?? ''}'
+      ..body = jsonEncode(body);
+    final response = await http.Response.fromStream(
+      await _client.send(request).timeout(const Duration(seconds: 15)),
+    );
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw appFailureFromResponse(response);
+    }
+    return jsonDecode(response.body) as Map<String, dynamic>;
   }
 
   /// Sinkronisasi foto profil aktif ke memori sesi dan backend (users/me).

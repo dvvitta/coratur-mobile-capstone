@@ -12,6 +12,7 @@ class ProfileInfoCard extends StatelessWidget {
     required this.remainingText,
     required this.onEditAvatar,
     this.photo,
+    this.onEditName,
     this.compact = false,
   });
 
@@ -20,6 +21,7 @@ class ProfileInfoCard extends StatelessWidget {
   final double levelProgress;
   final String remainingText;
   final VoidCallback onEditAvatar;
+  final VoidCallback? onEditName;
 
   /// Foto profil aktif. Bila null, memakai avatar bawaan.
   final ProfilePhoto? photo;
@@ -52,16 +54,34 @@ class ProfileInfoCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
-                  userName,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: compact ? 18 : 24,
-                    fontWeight: FontWeight.w900,
-                    color: const Color(0xFF30216D),
-                    letterSpacing: -0.6,
-                  ),
+                Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        userName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: compact ? 18 : 24,
+                          fontWeight: FontWeight.w900,
+                          color: const Color(0xFF30216D),
+                          letterSpacing: -0.6,
+                        ),
+                      ),
+                    ),
+                    if (onEditName != null)
+                      IconButton(
+                        key: const Key('profile_edit_name_button'),
+                        tooltip: 'Ganti nama',
+                        onPressed: onEditName,
+                        visualDensity: VisualDensity.compact,
+                        icon: Icon(
+                          Icons.edit_rounded,
+                          size: compact ? 16 : 19,
+                          color: const Color(0xFF7042F5),
+                        ),
+                      ),
+                  ],
                 ),
                 SizedBox(height: compact ? 5 : 8),
                 _LevelPill(label: levelTitle, compact: compact),

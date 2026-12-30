@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../../core/widgets/app_loader.dart';
 import '../../../core/constants/app_routes.dart';
 import '../../../core/constants/asset_paths.dart';
 import '../../../core/responsive/app_layout_mode.dart';
@@ -82,6 +83,8 @@ class HistoryScreen extends StatefulWidget {
 class _HistoryScreenState extends State<HistoryScreen> {
   late HistoryFilter _currentFilter;
   late List<HistoryArtwork> _allArtworks;
+  bool _loading = false;
+  bool _failed = false;
 
   // ── Lifecycle ─────────────────────────────────────────────────────────────
 
@@ -102,12 +105,53 @@ class _HistoryScreenState extends State<HistoryScreen> {
   // ── Logic (tidak diubah) ──────────────────────────────────────────────────
 
   Future<void> _loadHistory() async {
+    setState(() {
+      _loading = true;
+      _failed = false;
+    });
     try {
       final artworks = await widget.repository!.fetchHistory();
       if (mounted) setState(() => _allArtworks = artworks);
     } catch (_) {
-      // Pertahankan state lokal jika request gagal.
+      if (mounted) setState(() => _failed = true);
+    } finally {
+      if (mounted) setState(() => _loading = false);
     }
+  }
+
+  /// Pengganti grid saat belum ada karya yang bisa ditampilkan.
+  Widget _buildPlaceholder() {
+    if (_loading) return const AppLoader(message: 'Mengambil karyamu...');
+    if (_failed) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text(
+                'Karyamu belum bisa dimuat. Periksa jaringan, ya.',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontWeight: FontWeight.w600,
+                  color: Color(0xFF5F5A78),
+                ),
+              ),
+              const SizedBox(height: 12),
+              FilledButton(
+                key: const Key('history_retry'),
+                onPressed: _loadHistory,
+                child: const Text('Coba Lagi'),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+    return HistoryEmptyState(
+      onStartDrawing: _allArtworks.isEmpty ? _onStartDrawing : null,
+      isEmbedded: widget.isEmbedded,
+    );
   }
 
   void _onFilterChanged(HistoryFilter filter) =>
@@ -211,12 +255,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                               landscape: isTabletLandscape,
                               maxWidth: constraints.maxWidth,
                             )
-                          : HistoryEmptyState(
-                              onStartDrawing: _allArtworks.isEmpty
-                                  ? _onStartDrawing
-                                  : null,
-                              isEmbedded: widget.isEmbedded,
-                            ),
+                          : _buildPlaceholder(),
                     ),
                   ],
                 );
@@ -291,10 +330,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
             )
           else
             SliverToBoxAdapter(
-              child: HistoryEmptyState(
-                onStartDrawing: _allArtworks.isEmpty ? _onStartDrawing : null,
-                isEmbedded: widget.isEmbedded,
-              ),
+              child: _buildPlaceholder(),
             ),
         ],
       ),

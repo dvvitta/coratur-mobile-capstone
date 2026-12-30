@@ -109,6 +109,18 @@ class _ArtworkImage extends StatelessWidget {
         url,
         fit: isDrawing ? BoxFit.contain : BoxFit.cover,
         cacheWidth: 640,
+        loadingBuilder: (_, child, progress) => progress == null
+            ? child
+            : const Center(
+                child: SizedBox(
+                  width: 24,
+                  height: 24,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2.6,
+                    color: Color(0xFF7C4DFF),
+                  ),
+                ),
+              ),
         errorBuilder: (_, _, _) => _assetCover(),
       ),
     );

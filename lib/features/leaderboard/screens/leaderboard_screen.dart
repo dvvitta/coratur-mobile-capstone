@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../../core/widgets/app_loader.dart';
 import '../../../core/responsive/app_layout_mode.dart';
 import '../../../core/widgets/curator_bottom_nav.dart';
 import '../controllers/leaderboard_controller.dart';
@@ -100,7 +101,7 @@ class _Body extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (controller.isLoading) return const _LoadingView();
+    if (controller.isLoading) return const AppLoader();
     if (controller.hasError) {
       return _ErrorView(
         message: controller.errorMessage ?? 'Gagal memuat data.',
@@ -316,22 +317,8 @@ class _LeaderboardCard extends StatelessWidget {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// _LoadingView & _ErrorView
+// _ErrorView
 // ─────────────────────────────────────────────────────────────────────────────
-
-class _LoadingView extends StatelessWidget {
-  const _LoadingView();
-
-  @override
-  Widget build(BuildContext context) {
-    return const Center(
-      child: CircularProgressIndicator(
-        color: Color(0xFF7C4DFF),
-        strokeWidth: 3,
-      ),
-    );
-  }
-}
 
 class _ErrorView extends StatelessWidget {
   const _ErrorView({required this.message, required this.onRetry});

@@ -85,17 +85,19 @@ class _VerifyResetCodeScreenState extends State<VerifyResetCodeScreen> {
     setState(() => _submitting = true);
 
     try {
+      var resetToken = '';
       if (widget.authRepository != null) {
-        await widget.authRepository!.verifyResetCode(
+        resetToken = await widget.authRepository!.verifyResetCode(
           email: widget.email,
           code: _code,
         );
       }
       if (!mounted) return;
 
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('Kode terverifikasi!')));
-      Navigator.of(context).pushReplacementNamed(AppRoutes.home);
+      Navigator.of(context).pushReplacementNamed(
+        AppRoutes.newPassword,
+        arguments: resetToken,
+      );
     } on AppFailure catch (failure) {
       if (!mounted) return;
       ScaffoldMessenger.of(context)

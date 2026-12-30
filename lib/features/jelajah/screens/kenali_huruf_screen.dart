@@ -282,7 +282,7 @@ class _KenaliHurufScreenState extends State<KenaliHurufScreen> {
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 24 * s,
-                      fontWeight: FontWeight.w900,
+                      fontWeight: FontWeight.w700,
                       color: const Color(0xFF4632AB),
                     ),
                   ),
@@ -388,7 +388,7 @@ class _KenaliHurufScreenState extends State<KenaliHurufScreen> {
               'Dengarkan\npetunjuknya\nya!',
               style: TextStyle(
                 fontSize: 11.5 * s,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w600,
                 color: const Color(0xFF1A1A2E),
                 height: 1.15,
               ),
@@ -468,7 +468,7 @@ class _KenaliHurufScreenState extends State<KenaliHurufScreen> {
                               'Kenali Huruf',
                               style: TextStyle(
                                 fontSize: (compact ? 20 : 24) * s.clamp(0.85, 1.15),
-                                fontWeight: FontWeight.w900,
+                                fontWeight: FontWeight.w700,
                                 color: const Color(0xFF4632AB),
                               ),
                             ),
@@ -534,7 +534,7 @@ class _KenaliHurufScreenState extends State<KenaliHurufScreen> {
                               'Pilih huruf yang tepat!',
                               style: TextStyle(
                                 fontSize: compact ? 15 : 18,
-                                fontWeight: FontWeight.w900,
+                                fontWeight: FontWeight.w700,
                                 color: const Color(0xFF4632AB),
                               ),
                             ),

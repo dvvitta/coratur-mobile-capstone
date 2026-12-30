@@ -18,6 +18,7 @@ class ProfileLayoutData {
     required this.isSoundEnabled,
     required this.isMusicEnabled,
     required this.isEmbedded,
+    this.isLoadingStats = false,
   });
 
   final String userName;
@@ -39,6 +40,9 @@ class ProfileLayoutData {
   /// True ketika Profil ditampilkan di dalam shell beranda.
   final bool isEmbedded;
 
+  /// True selama statistik masih diambil dari server.
+  final bool isLoadingStats;
+
   bool get hasJoinedClassroom => joinedClassName != null;
 }
 
@@ -53,6 +57,8 @@ class ProfileLayoutActions {
     required this.onJoinedClassroomTap,
     required this.onOpenHelp,
     required this.onLogout,
+    this.onEditName,
+    this.onChangePassword,
   });
 
   final VoidCallback onEditAvatar;
@@ -63,4 +69,8 @@ class ProfileLayoutActions {
   final VoidCallback onJoinedClassroomTap;
   final VoidCallback onOpenHelp;
   final VoidCallback onLogout;
+
+  /// Null menyembunyikan aksinya (mode tanpa akun).
+  final VoidCallback? onEditName;
+  final VoidCallback? onChangePassword;
 }
