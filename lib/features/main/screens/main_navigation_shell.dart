@@ -32,6 +32,8 @@ class MainNavigationShell extends StatefulWidget {
     this.badgeRepository = const MockBadgeRepository(),
     this.onLogout,
     this.onJoinClassroom,
+    this.initialJoinedClassName,
+    this.initialJoinedTeacherName,
   });
 
   final int initialIndex;
@@ -45,6 +47,8 @@ class MainNavigationShell extends StatefulWidget {
   final BadgeRepository badgeRepository;
   final VoidCallback? onLogout;
   final Future<Map<String, String>?> Function(String code)? onJoinClassroom;
+  final String? initialJoinedClassName;
+  final String? initialJoinedTeacherName;
 
   @override
   State<MainNavigationShell> createState() => _MainNavigationShellState();
@@ -147,6 +151,8 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
             },
             onLogout: widget.onLogout,
             onJoinClassroom: widget.onJoinClassroom,
+            initialJoinedClassName: widget.initialJoinedClassName,
+            initialJoinedTeacherName: widget.initialJoinedTeacherName,
           ),
         ],
       ),

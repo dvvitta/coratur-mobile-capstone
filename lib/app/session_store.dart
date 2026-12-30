@@ -15,6 +15,8 @@ class SessionStore extends ChangeNotifier {
   static const _kTokenKey = 'sketchoo_access_token';
   static const _kRefreshTokenKey = 'sketchoo_refresh_token';
   static const _kUserKey = 'sketchoo_auth_user';
+  static const _kJoinedClassKey = 'sketchoo_joined_class_name';
+  static const _kJoinedTeacherKey = 'sketchoo_joined_teacher_name';
 
   final Future<AuthSession> Function(String refreshToken)? tokenRefresher;
 
@@ -22,12 +24,16 @@ class SessionStore extends ChangeNotifier {
   String? _accessToken;
   String? _refreshToken;
   ProfilePhoto? _profilePhoto;
+  String? _joinedClassName;
+  String? _joinedTeacherName;
   Future<String?>? _refreshInFlight;
 
   AuthUser? get currentUser => _currentUser;
   String? get accessToken => _accessToken;
   String? get refreshToken => _refreshToken;
   ProfilePhoto? get profilePhoto => _profilePhoto;
+  String? get joinedClassName => _joinedClassName;
+  String? get joinedTeacherName => _joinedTeacherName;
   bool get isAuthenticated =>
       _accessToken != null && _accessToken!.isNotEmpty && _currentUser != null;
 
@@ -54,6 +60,8 @@ class SessionStore extends ChangeNotifier {
       _currentUser = restoredUser;
       _accessToken = token;
       _refreshToken = refresh;
+      _joinedClassName = prefs.getString(_kJoinedClassKey);
+      _joinedTeacherName = prefs.getString(_kJoinedTeacherKey);
       if (_currentUser?.avatar != null && _currentUser!.avatar!.isNotEmpty) {
         _profilePhoto = ProfilePhoto.fromString(_currentUser!.avatar!);
       }
@@ -130,6 +138,16 @@ class SessionStore extends ChangeNotifier {
     notifyListeners();
   }
 
+  void setJoinedClassroom({
+    required String className,
+    required String teacherName,
+  }) {
+    _joinedClassName = className;
+    _joinedTeacherName = teacherName;
+    notifyListeners();
+    unawaited(_persistJoinedClassroom(className, teacherName));
+  }
+
   void setUser(AuthUser? user) {
     if (user != null && !user.isLearner) {
       clear();
@@ -156,8 +174,23 @@ class SessionStore extends ChangeNotifier {
     _accessToken = null;
     _refreshToken = null;
     _profilePhoto = null;
+    _joinedClassName = null;
+    _joinedTeacherName = null;
     notifyListeners();
     unawaited(_clearPersistedSession());
+  }
+
+  Future<void> _persistJoinedClassroom(
+    String className,
+    String teacherName,
+  ) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_kJoinedClassKey, className);
+      await prefs.setString(_kJoinedTeacherKey, teacherName);
+    } on Object {
+      // Abaikan kegagalan persistensi di environment test.
+    }
   }
 
   Future<void> _persistSession({
@@ -189,6 +222,8 @@ class SessionStore extends ChangeNotifier {
       await prefs.remove(_kTokenKey);
       await prefs.remove(_kRefreshTokenKey);
       await prefs.remove(_kUserKey);
+      await prefs.remove(_kJoinedClassKey);
+      await prefs.remove(_kJoinedTeacherKey);
     } on Object {
       // Abaikan kegagalan persistensi di environment test.
     }

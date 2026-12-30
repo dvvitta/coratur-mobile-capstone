@@ -228,11 +228,14 @@ class AppDependencies {
 
     if (response.statusCode >= 200 && response.statusCode < 300) {
       final data = jsonDecode(response.body) as Map<String, dynamic>;
-      return {
-        'className': (data['classroom_name'] as String?) ?? 'Kelas',
-        'teacherName':
-            'Guru: ${(data['teacher_name'] as String?) ?? 'Guru Kelas'}',
-      };
+      final className = (data['classroom_name'] as String?) ?? 'Kelas';
+      final teacherName =
+          'Guru: ${(data['teacher_name'] as String?) ?? 'Guru Kelas'}';
+      sessionStore.setJoinedClassroom(
+        className: className,
+        teacherName: teacherName,
+      );
+      return {'className': className, 'teacherName': teacherName};
     }
     throw appFailureFromResponse(response);
   }

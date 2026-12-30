@@ -108,6 +108,8 @@ class AppRouter {
         onJoinClassroom: current != null && current.apiBaseUrl.isNotEmpty
             ? (code) => current.joinClassroom(code)
             : null,
+        initialJoinedClassName: current?.sessionStore.joinedClassName,
+        initialJoinedTeacherName: current?.sessionStore.joinedTeacherName,
       ),
     );
   }

@@ -33,6 +33,8 @@ class ProfileScreen extends StatefulWidget {
     this.onLogout,
     this.profilePhotoService,
     this.onJoinClassroom,
+    this.initialJoinedClassName,
+    this.initialJoinedTeacherName,
     this.profilePhoto,
     this.onProfilePhotoChanged,
     this.progressRepository,
@@ -57,6 +59,9 @@ class ProfileScreen extends StatefulWidget {
 
   /// Callback remote untuk menghubungkan siswa ke kelas dengan kode 6 karakter.
   final Future<Map<String, String>?> Function(String code)? onJoinClassroom;
+
+  final String? initialJoinedClassName;
+  final String? initialJoinedTeacherName;
 
   /// Foto profil aktif yang disinkronkan dengan Home dan Session.
   final ProfilePhoto? profilePhoto;
@@ -86,6 +91,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   void initState() {
     super.initState();
+    _joinedClassName = widget.initialJoinedClassName;
+    _joinedTeacherName = widget.initialJoinedTeacherName;
     _photoService = widget.profilePhotoService ?? ProfilePhotoService();
     _profilePhoto = widget.profilePhoto;
     if (_profilePhoto == null) {
@@ -112,6 +119,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
     if (widget.profilePhoto != null &&
         widget.profilePhoto != oldWidget.profilePhoto) {
       _profilePhoto = widget.profilePhoto;
+    }
+    if (widget.initialJoinedClassName != null &&
+        widget.initialJoinedClassName != oldWidget.initialJoinedClassName) {
+      _joinedClassName = widget.initialJoinedClassName;
+      _joinedTeacherName = widget.initialJoinedTeacherName;
     }
   }
 
