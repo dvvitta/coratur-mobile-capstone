@@ -98,5 +98,62 @@ void main() {
       expect(cerita.judul, 'Mobil Merah yang Baik Hati');
       expect(cerita.scenes, hasLength(2));
     });
+
+    test('rotates to backup key when primary key returns 429', () async {
+      final tempDir = await Directory.systemTemp.createTemp('gemini_rot_test');
+      final imageFile = File('${tempDir.path}/sketch.png');
+      await imageFile.writeAsBytes([137, 80, 78, 71, 1, 2, 3, 4]);
+
+      addTearDown(() async {
+        if (await tempDir.exists()) {
+          await tempDir.delete(recursive: true);
+        }
+      });
+
+      final usedKeys = <String>[];
+      final mockClient = MockClient((request) async {
+        final key = request.url.queryParameters['key'] ?? '';
+        usedKeys.add(key);
+        if (key == 'primary-key') {
+          return http.Response('quota exceeded', 429);
+        }
+        return http.Response(
+          jsonEncode({
+            'candidates': [
+              {
+                'content': {
+                  'parts': [
+                    {
+                      'text': jsonEncode({
+                        'judul': 'Burung Biru',
+                        'pesan_moral': 'Terbang tinggi.',
+                        'scenes': [
+                          {
+                            'teks': 'Burung terbang di awan.',
+                            'scene_theme': 'sky',
+                            'motion_type': 'fly_float',
+                            'sfx_type': 'birds',
+                          },
+                        ],
+                      }),
+                    },
+                  ],
+                },
+              },
+            ],
+          }),
+          200,
+        );
+      });
+
+      final service = GeminiStoryService(
+        client: mockClient,
+        apiKeyOverride: 'primary-key, backup-key',
+      );
+
+      final cerita = await service.generateStory(imageFile);
+      expect(cerita.judul, 'Burung Biru');
+      expect(usedKeys, ['primary-key', 'backup-key']);
+    });
   });
 }

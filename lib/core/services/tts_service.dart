@@ -1,12 +1,11 @@
 import 'dart:async';
-import 'dart:convert';
-import 'dart:io';
 
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_tts/flutter_tts.dart';
-import 'package:http/http.dart' as http;
+
+import 'elevenlabs_voice.dart';
 
 enum TtsStatus { idle, speaking, stopped, error }
 
@@ -37,6 +36,7 @@ class TtsService extends ChangeNotifier {
 
   final FlutterTts _tts = FlutterTts();
   final AudioPlayer _audioPlayer = AudioPlayer();
+  late final _elevenLabs = ElevenLabsVoice(readEnv: _readEnv);
   Completer<void>? _audioCompleter;
   TtsStatus _status = TtsStatus.idle;
   String? _locale;
@@ -243,6 +243,18 @@ class TtsService extends ChangeNotifier {
 
   String? _readEnv(String key) {
     if (!dotenv.isInitialized) return null;
+    if (key == 'ELEVENLABS_API_KEY') {
+      final combined = <String>[
+        if (dotenv.env['ELEVENLABS_API_KEY'] != null)
+          dotenv.env['ELEVENLABS_API_KEY']!,
+        if (dotenv.env['ELEVENLABS_API_KEYS'] != null)
+          dotenv.env['ELEVENLABS_API_KEYS']!,
+        for (var i = 1; i <= 10; i++)
+          if (dotenv.env['ELEVENLABS_API_KEY_$i'] != null)
+            dotenv.env['ELEVENLABS_API_KEY_$i']!,
+      ].map((e) => e.trim()).where((e) => e.isNotEmpty).join(',');
+      return combined.isEmpty ? null : combined;
+    }
     final value = dotenv.env[key]?.trim();
     return (value == null || value.isEmpty) ? null : value;
   }
@@ -260,91 +272,41 @@ class TtsService extends ChangeNotifier {
     }
   }
 
+  /// Menyiapkan suara kalimat berikutnya supaya tidak ada jeda.
+  void prefetch(String text) => _elevenLabs.prefetch(text);
+
   /// Returns `true` if spoken via ElevenLabs, `false` if aborted/cancelled,
   /// or `null` if unconfigured/failed so caller can fall back to `flutter_tts`.
   Future<bool?> _speakWithElevenLabs(String text, int request) async {
-    final apiKey = _readEnv('ELEVENLABS_API_KEY');
-    final voiceId = _readEnv('ELEVENLABS_VOICE_ID');
-    if (apiKey == null || voiceId == null) return null;
+    final source = await _elevenLabs.load(text);
+    if (request != _requestId) return false;
+    if (source == null) return null;
 
+    StreamSubscription<void>? sub;
     try {
-      final uri = Uri.parse(
-        'https://api.elevenlabs.io/v1/text-to-speech/$voiceId',
-      );
-      final response = await http.post(
-        uri,
-        headers: {
-          'xi-api-key': apiKey,
-          'Content-Type': 'application/json',
-          'Accept': 'audio/mpeg',
-        },
-        body: jsonEncode({
-          'text': text,
-          'model_id': 'eleven_multilingual_v2',
-          'voice_settings': {
-            'stability': 0.5,
-            'similarity_boost': 0.75,
-            'style': 0.0,
-            'speed': 0.9,
-            'use_speaker_boost': true,
-          },
-        }),
-      );
-      if (request != _requestId) return false;
-      if (response.statusCode != 200 || response.bodyBytes.isEmpty) {
-        debugPrint(
-          '[TTS] ElevenLabs failed status=${response.statusCode}; '
-          'falling back to flutter_tts',
-        );
-        return null;
-      }
-
       await _stopAudioPlayer();
       if (request != _requestId) return false;
 
       final completer = Completer<void>();
       _audioCompleter = completer;
-      StreamSubscription<void>? sub;
       sub = _audioPlayer.onPlayerComplete.listen((_) {
         if (!completer.isCompleted) completer.complete();
       });
+      await _audioPlayer.play(source);
+      if (request != _requestId) return false;
+      _setStatus(TtsStatus.speaking);
+      await completer.future;
 
-      File? tempFile;
-      try {
-        final Source source;
-        if (kIsWeb) {
-          source = BytesSource(response.bodyBytes, mimeType: 'audio/mpeg');
-        } else {
-          tempFile = File(
-            '${Directory.systemTemp.path}/elevenlabs_tts_$request.mp3',
-          );
-          await tempFile.writeAsBytes(response.bodyBytes, flush: true);
-          if (request != _requestId) return false;
-          source = DeviceFileSource(tempFile.path);
-        }
-        await _audioPlayer.play(source);
-        if (request != _requestId) return false;
-        _setStatus(TtsStatus.speaking);
-        await completer.future;
-      } finally {
-        await sub.cancel();
-        if (tempFile != null && await tempFile.exists()) {
-          unawaited(tempFile.delete().catchError((_) => tempFile!));
-        }
-      }
-
-      if (_audioCompleter == completer) {
-        _audioCompleter = null;
-      }
+      if (_audioCompleter == completer) _audioCompleter = null;
       if (request == _requestId && _status == TtsStatus.speaking) {
         _setStatus(TtsStatus.idle);
       }
       return true;
     } catch (error) {
-      debugPrint(
-        '[TTS] ElevenLabs error=$error; falling back to flutter_tts',
-      );
+      debugPrint('[TTS] ElevenLabs error=$error; falling back to flutter_tts');
       return null;
+    } finally {
+      await sub?.cancel();
     }
   }
 

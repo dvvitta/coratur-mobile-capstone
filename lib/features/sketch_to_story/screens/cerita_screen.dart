@@ -41,6 +41,8 @@ class _CeritaScreenState extends State<CeritaScreen> {
       ..onStartTts = _startTts
       ..onStopTts = _stopTts
       ..onPlaySfx = _playSfx;
+    // Judulnya siap saat "Mulai Sekarang" ditekan.
+    _tts.prefetch(widget.cerita.judul);
   }
 
   void _playSfx(StorySfxType sfx) {
@@ -51,21 +53,21 @@ class _CeritaScreenState extends State<CeritaScreen> {
 
   Future<void> _startTts() async {
     final cerita = _controller.cerita;
-    if (cerita.judul.isNotEmpty) {
-      await _tts.speak(cerita.judul);
+    // Teks dan adegannya; judul dan pesan moral tidak mengganti adegan.
+    final lines = <(String, int?)>[
+      if (cerita.judul.isNotEmpty) (cerita.judul, null),
+      for (final (i, scene) in cerita.scenes.indexed) (scene.teks, i),
+      if (cerita.pesanMoral.isNotEmpty)
+        ('Pesan moral: ${cerita.pesanMoral}', null),
+    ];
+    for (final (i, (text, scene)) in lines.indexed) {
       if (!mounted || !_controller.isPlaying) return;
+      if (scene != null) _controller.selectScene(scene);
+      final spoken = _tts.speak(text);
+      if (i + 1 < lines.length) _tts.prefetch(lines[i + 1].$1);
+      await spoken;
     }
-
-    for (var i = 0; i < cerita.scenes.length; i++) {
-      if (!mounted || !_controller.isPlaying) return;
-      _controller.selectScene(i);
-      await _tts.speak(cerita.scenes[i].teks);
-      if (!mounted || !_controller.isPlaying) return;
-    }
-
-    if (cerita.pesanMoral.isNotEmpty) {
-      await _tts.speak('Pesan moral: ${cerita.pesanMoral}');
-    }
+    if (!mounted || !_controller.isPlaying) return;
     if (mounted) {
       _controller.onTtsCompleted();
     }

@@ -20,22 +20,59 @@ class GeminiStoryService {
     this.model = 'gemini-2.5-flash',
   }) : _client = client ?? http.Client();
 
+  static const _keyCooldown = Duration(seconds: 60);
+
   final http.Client _client;
   final String? apiKeyOverride;
   final String model;
+  final _cooldownUntil = <String, DateTime>{};
 
-  String? _resolveApiKey() {
+  List<String> _resolveApiKeys() {
     final override = apiKeyOverride?.trim();
-    if (override != null && override.isNotEmpty) return override;
-    if (!dotenv.isInitialized) return null;
-    final fromEnv = dotenv.env['GEMINI_API_KEY']?.trim();
-    return (fromEnv == null || fromEnv.isEmpty) ? null : fromEnv;
+    final rawSources = <String>[
+      if (override != null && override.isNotEmpty) override,
+      if (override == null && dotenv.isInitialized) ...[
+        if (dotenv.env['GEMINI_API_KEY'] != null) dotenv.env['GEMINI_API_KEY']!,
+        if (dotenv.env['GEMINI_API_KEYS'] != null)
+          dotenv.env['GEMINI_API_KEYS']!,
+        for (var i = 1; i <= 10; i++)
+          if (dotenv.env['GEMINI_API_KEY_$i'] != null)
+            dotenv.env['GEMINI_API_KEY_$i']!,
+      ],
+    ];
+    final seen = <String>{};
+    final result = <String>[];
+    for (final raw in rawSources) {
+      for (final part in raw.split(RegExp(r'[\s,;]+'))) {
+        final clean = part.trim();
+        if (clean.isNotEmpty && seen.add(clean)) {
+          result.add(clean);
+        }
+      }
+    }
+    return result;
+  }
+
+  List<String> _orderedApiKeys(List<String> keys) {
+    if (keys.length <= 1) return keys;
+    final now = DateTime.now();
+    final active = <String>[];
+    final cooled = <String>[];
+    for (final key in keys) {
+      final until = _cooldownUntil[key];
+      if (until != null && until.isAfter(now)) {
+        cooled.add(key);
+      } else {
+        active.add(key);
+      }
+    }
+    return [...active, ...cooled];
   }
 
   /// Menghasilkan [CeritaModel] dari [imageFile].
   Future<CeritaModel> generateStory(File imageFile) async {
-    final apiKey = _resolveApiKey();
-    if (apiKey == null) {
+    final apiKeys = _resolveApiKeys();
+    if (apiKeys.isEmpty) {
       debugPrint('[GeminiStory] GEMINI_API_KEY tidak tersedia; pakai mock.');
       return CeritaModel.mock(imageFile: imageFile);
     }
@@ -52,38 +89,52 @@ class GeminiStoryService {
       }
 
       final mimeType = _mimeTypeForPath(imageFile.path);
-      final uri = Uri.parse(
-        'https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent?key=$apiKey',
+      final encodedPayload = jsonEncode(
+        _buildRequestBody(base64Encode(bytes), mimeType),
       );
 
-      final response = await _client
-          .post(
-            uri,
-            headers: const {'Content-Type': 'application/json'},
-            body: jsonEncode(_buildRequestBody(base64Encode(bytes), mimeType)),
-          )
-          .timeout(const Duration(seconds: 25));
-
-      if (response.statusCode != 200) {
-        debugPrint(
-          '[GeminiStory] HTTP ${response.statusCode}: ${response.body}',
+      for (final apiKey in _orderedApiKeys(apiKeys)) {
+        final uri = Uri.parse(
+          'https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent?key=$apiKey',
         );
-        return CeritaModel.mock(imageFile: imageFile);
-      }
 
-      final decoded = jsonDecode(response.body) as Map<String, dynamic>;
-      final rawText = _extractTextCandidate(decoded);
-      if (rawText == null || rawText.trim().isEmpty) {
-        debugPrint('[GeminiStory] Kandidat teks kosong; pakai mock.');
-        return CeritaModel.mock(imageFile: imageFile);
-      }
+        try {
+          final response = await _client
+              .post(
+                uri,
+                headers: const {'Content-Type': 'application/json'},
+                body: encodedPayload,
+              )
+              .timeout(const Duration(seconds: 25));
 
-      final storyJson = jsonDecode(rawText) as Map<String, dynamic>;
-      final cerita = CeritaModel.fromJson(storyJson, imageFile: imageFile);
-      if (cerita.scenes.isEmpty) {
-        return CeritaModel.mock(imageFile: imageFile);
+          if (response.statusCode != 200) {
+            debugPrint(
+              '[GeminiStory] HTTP ${response.statusCode}: ${response.body}',
+            );
+            _cooldownUntil[apiKey] = DateTime.now().add(_keyCooldown);
+            continue;
+          }
+
+          final decoded = jsonDecode(response.body) as Map<String, dynamic>;
+          final rawText = _extractTextCandidate(decoded);
+          if (rawText == null || rawText.trim().isEmpty) {
+            debugPrint('[GeminiStory] Kandidat teks kosong; pakai mock.');
+            return CeritaModel.mock(imageFile: imageFile);
+          }
+
+          final storyJson = jsonDecode(rawText) as Map<String, dynamic>;
+          final cerita = CeritaModel.fromJson(storyJson, imageFile: imageFile);
+          if (cerita.scenes.isEmpty) {
+            return CeritaModel.mock(imageFile: imageFile);
+          }
+          _cooldownUntil.remove(apiKey);
+          return cerita;
+        } catch (error) {
+          debugPrint('[GeminiStory] Error key fallback: $error');
+          _cooldownUntil[apiKey] = DateTime.now().add(_keyCooldown);
+        }
       }
-      return cerita;
+      return CeritaModel.mock(imageFile: imageFile);
     } catch (error) {
       debugPrint('[GeminiStory] Error generateStory: $error; pakai mock.');
       return CeritaModel.mock(imageFile: imageFile);
